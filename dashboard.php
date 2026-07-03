@@ -12,7 +12,7 @@ $logros_anio = $conn->query("SELECT COUNT(*) FROM logros_especialidad WHERE anio
 // Próximos cumpleaños
 $cumpleanios = $conn->query("
     SELECT nombre, apellido, fecha_nacimiento,
-           TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) AS edad,
+          TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) - (DATE_FORMAT(CURDATE(), '%m%d') < DATE_FORMAT(fecha_nacimiento, '%m%d')) AS edad ,
            DATE_FORMAT(fecha_nacimiento, '%d/%m') AS fecha
     FROM usuarios
     WHERE DATE_FORMAT(fecha_nacimiento, '%m-%d') BETWEEN DATE_FORMAT(CURDATE(), '%m-%d') AND DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '%m-%d')

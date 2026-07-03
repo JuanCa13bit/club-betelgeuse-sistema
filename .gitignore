@@ -16,4 +16,7 @@ Thumbs.db
 *.zip
 
 # Documentación con credenciales (si tienes el resumen en el proyecto)
-documentacion_proyecto.md   # o como se llame tu archivo de resumen
+documentacion_proyecto.md   # o como se llame tu archivo de resumenincludes/config.php
+includes/config.php.save
+club_betelgeuse.sql
+calendario_backup.php

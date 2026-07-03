@@ -51,7 +51,7 @@ switch ($modo) {
 // Obtener eventos y cumpleaños
 $cumpleanios = $conn->query("
     SELECT nombre, apellido, DATE_FORMAT(fecha_nacimiento, '%d/%m') AS fecha,
-           TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) AS edad
+           TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) - (DATE_FORMAT(CURDATE(), '%m%d') < DATE_FORMAT(fecha_nacimiento, '%m%d')) AS edad
     FROM usuarios
     WHERE DATE_FORMAT(fecha_nacimiento, '%m-%d') BETWEEN 
           DATE_FORMAT('$inicio', '%m-%d') AND DATE_FORMAT('$fin', '%m-%d')
