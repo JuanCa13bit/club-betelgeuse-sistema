@@ -64,191 +64,204 @@ $miembros = $conn->query("
     <link href="assets/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary-club: #1e40af;
-            --accent-club: #f59e0b;
-            --bg-main: #f8fafc;
-            --card-shadow: 0 8px 30px -8px rgba(15, 23, 42, 0.06), 0 4px 16px -6px rgba(15, 23, 42, 0.03);
-            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+    <style>:root {
+    --primary-club: #1e40af;
+    --accent-club: #f59e0b;
+    --bg-main: #f8fafc;
+    --card-shadow: 0 10px 40px -10px rgba(15, 23, 42, 0.08), 0 4px 20px -6px rgba(15, 23, 42, 0.04);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-        * { font-family: 'Plus Jakarta Sans', sans-serif; }
-        body { background: linear-gradient(165deg, #f0f4ff 0%, #f8fafc 40%, #fff 100%); min-height: 100vh; }
+* { font-family: 'Plus Jakarta Sans', sans-serif; }
+body { background: linear-gradient(165deg, #f0f4ff 0%, #f8fafc 40%, #fff 100%); min-height: 100vh; }
 
-        .navbar-admin {
-            background: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(12px);
-            padding: 14px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.06);
-        }
-        .navbar-admin .navbar-brand {
-            font-weight: 700;
-            font-size: 1.1rem;
-            color: white !important;
-            letter-spacing: 0.3px;
-            transition: var(--transition);
-        }
-        .navbar-admin .navbar-brand:hover { color: var(--accent-club) !important; }
-        .navbar-admin .user-badge {
-            background: rgba(255,255,255,0.1);
-            color: white;
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 0.85rem;
-        }
+/* NAVBAR (sin cambios) */
+.navbar-admin {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.navbar-admin .navbar-brand {
+    font-weight: 700; font-size: 1.1rem; color: white !important; transition: var(--transition);
+}
+.navbar-admin .navbar-brand:hover { color: var(--accent-club) !important; }
+.navbar-admin .user-badge {
+    background: rgba(255,255,255,0.12); color: white; padding: 6px 16px;
+    border-radius: 20px; font-weight: 600; font-size: 0.85rem;
+}
 
-        .admin-card {
-            background: white;
-            border-radius: 28px;
-            padding: 36px 32px;
-            box-shadow: var(--card-shadow);
-            border: 1px solid rgba(241, 245, 249, 0.9);
-            margin-top: 30px;
-            margin-bottom: 40px;
-        }
+/* TARJETA PRINCIPAL */
+.admin-card {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    border-radius: 32px; padding: 36px 36px;
+    box-shadow: var(--card-shadow); border: 1px solid rgba(255, 255, 255, 0.8);
+    margin-top: 30px; margin-bottom: 40px;
+}
+.admin-header h2 { font-weight: 800; font-size: 1.9rem; color: #0f172a; }
+.admin-header p { color: #64748b; font-weight: 500; font-size: 0.95rem; }
 
-        .admin-header h2 {
-            font-weight: 800;
-            font-size: 1.8rem;
-            color: #0f172a;
-            margin-bottom: 6px;
-        }
-        .admin-header p {
-            color: #64748b;
-            font-weight: 500;
-            font-size: 0.95rem;
-            margin-bottom: 28px;
-        }
+/* FILTROS Y BUSCADOR */
+.btn-filter {
+    border-radius: 20px; font-weight: 600; font-size: 0.85rem; padding: 8px 20px;
+    transition: var(--transition); border: 1px solid #e2e8f0; background: white; color: #64748b;
+}
+.btn-filter:hover, .btn-filter.active {
+    background: var(--primary-club); color: white; border-color: var(--primary-club);
+    box-shadow: 0 6px 16px rgba(30, 64, 175, 0.25);
+}
+.btn-filter.active { box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3); }
 
-        .btn-filter {
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            padding: 8px 20px;
-            transition: var(--transition);
-            border: 1px solid #e2e8f0;
-            background: white;
-            color: #64748b;
-        }
-        .btn-filter:hover, .btn-filter.active {
-            background: var(--primary-club);
-            color: white;
-            border-color: var(--primary-club);
-        }
-        .btn-filter.active {
-            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.25);
-        }
+.input-search {
+    border-radius: 14px; border: 1px solid #e2e8f0; padding: 10px 16px;
+    font-size: 0.9rem; font-weight: 500; background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(4px);
+}
+.input-search:focus { border-color: var(--accent-club); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); background: white; outline: none; }
 
-        .input-search {
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            padding: 10px 14px;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: var(--transition);
-            background: #fafbfc;
-        }
-        .input-search:focus {
-            border-color: var(--accent-club);
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
-            background: white;
-            outline: none;
-        }
+/* TABLA */
+.table-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    border-radius: 24px; overflow: hidden;
+    box-shadow: var(--card-shadow); border: 1px solid rgba(241, 245, 249, 0.9);
+}
+.table-card table { margin-bottom: 0; }
+.table-card thead th {
+    background: #f8fafc; font-weight: 700; font-size: 0.8rem; text-transform: uppercase;
+    letter-spacing: 0.8px; color: #64748b; border-bottom: 2px solid #f1f5f9;
+    padding: 16px 18px; white-space: nowrap;
+}
+.table-card thead th a { color: #64748b; text-decoration: none; display: flex; align-items: center; gap: 6px; }
+.table-card thead th a:hover { color: var(--primary-club); }
+.table-card thead th i { font-size: 0.7rem; opacity: 0.5; }
+.table-card thead th i.active { opacity: 1; color: var(--primary-club); }
+.table-card tbody td { padding: 14px 18px; vertical-align: middle; font-weight: 500; }
+.table-card tbody tr { transition: var(--transition); }
+.table-card tbody tr:hover { background: #f8fafc; transform: scale(1.005); box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
 
-        .table-card {
-            background: white;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: var(--card-shadow);
-            border: 1px solid rgba(241, 245, 249, 0.9);
-        }
-        .table-card table { margin-bottom: 0; }
-        .table-card thead th {
-            background: #f8fafc;
-            font-weight: 700;
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: #64748b;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 14px 16px;
-            white-space: nowrap;
-        }
-        .table-card thead th a {
-            color: #64748b;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            transition: var(--transition);
-        }
-        .table-card thead th a:hover { color: var(--primary-club); }
-        .table-card thead th i { font-size: 0.7rem; opacity: 0.5; }
-        .table-card thead th i.active { opacity: 1; color: var(--primary-club); }
-        .table-card tbody td {
-            padding: 12px 16px;
-            vertical-align: middle;
-            font-weight: 500;
-        }
-        .table-card tbody tr:hover { background: #f8fafc; }
+/* AVATARES */
+.avatar-circle { width: 46px; height: 46px; border-radius: 16px; object-fit: cover; border: 2px solid var(--accent-club); }
+.avatar-placeholder {
+    width: 46px; height: 46px; border-radius: 16px; background: linear-gradient(135deg, #1e40af, #1e3a8a);
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1.1rem;
+}
 
-        .avatar-circle {
-            width: 45px;
-            height: 45px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid var(--accent-club);
-        }
-        .avatar-placeholder {
-            width: 45px;
-            height: 45px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #1e40af, #1e3a8a);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
+/* BADGES */
+.badge-tipo { font-weight: 600; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; }
+.badge-estado { font-weight: 600; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; }
 
-        .badge-tipo {
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-        }
-        .badge-estado {
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-        }
+/* ========== NUEVO DISEÑO: BOTÓN EDITAR ========== */
+.btn-editar {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    color: white;
+    border: none;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 8px 22px;
+    border-radius: 30px;
+    transition: var(--transition);
+    box-shadow: 0 6px 18px -6px rgba(59, 130, 246, 0.4);
+    letter-spacing: 0.3px;
+}
+.btn-editar:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.5);
+}
 
-        .btn-action {
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 0.78rem;
-            padding: 4px 14px;
-            transition: var(--transition);
-        }
-        .btn-action:hover { transform: translateY(-1px); }
+/* Botones de acción (baja, promover, reactivar) */
+.btn-accion {
+    border-radius: 30px; font-weight: 600; font-size: 0.8rem; padding: 6px 16px;
+    transition: var(--transition); border: 1px solid #e2e8f0; background: white; color: #475569;
+}
+.btn-accion:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+.btn-outline-danger:hover { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.btn-outline-success:hover { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
 
-        .alert-promoted {
-            border-radius: 16px;
-            border-left: 4px solid #10b981;
-            background: #f0fdf4;
-            color: #065f46;
-            font-weight: 600;
-        }
+/* ========== NUEVO DISEÑO: MODALES (EFECTO VIDRIO) ========== */
+.modal-content {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    border-radius: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 25px 70px -12px rgba(15, 23, 42, 0.25);
+}
+.modal-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    color: white;
+    border-radius: 32px 32px 0 0;
+    padding: 24px 32px;
+    border-bottom: none;
+}
+.modal-header .btn-close { filter: brightness(0) invert(1); opacity: 0.8; transition: var(--transition); }
+.modal-header .btn-close:hover { opacity: 1; }
+.modal-body { padding: 32px; }
+.modal-footer { border-top: 1px solid rgba(0,0,0,0.05); padding: 24px 32px; }
 
-        @media (max-width: 768px) {
-            .admin-card { padding: 24px 18px; border-radius: 22px; }
-            .admin-header h2 { font-size: 1.5rem; }
-        }
-    </style>
+/* Para los modales de Clases y Especialidades */
+#modalClases .modal-header, #modalEspecialidades .modal-header {
+    background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+}
+#modalEspecialidades .modal-header {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+}
+
+/* Botones dentro de los modales */
+.modal-body .btn-primary {
+    background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+    border: none;
+    border-radius: 20px;
+    font-weight: 600;
+    padding: 10px 24px;
+    transition: var(--transition);
+}
+.modal-body .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(30, 64, 175, 0.3);
+}
+.modal-body .btn-outline-secondary, .modal-body .btn-outline-primary {
+    border-radius: 20px;
+    font-weight: 600;
+    padding: 10px 24px;
+    transition: var(--transition);
+}
+.modal-body .btn-outline-secondary:hover, .modal-body .btn-outline-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+/* Formularios dentro del modal */
+.modal-body .form-control, .modal-body .form-select {
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    font-weight: 500;
+    background: rgba(255,255,255,0.8);
+}
+.modal-body .form-control:focus, .modal-body .form-select:focus {
+    border-color: var(--accent-club);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+    background: white;
+}
+
+/* Alertas */
+.alert-promoted {
+    border-radius: 20px; border-left: 6px solid #10b981; background: #f0fdf4;
+    color: #065f46; font-weight: 600; padding: 16px 20px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .admin-card { padding: 24px 20px; border-radius: 24px; }
+    .admin-header h2 { font-size: 1.6rem; }
+    .modal-content { border-radius: 24px; }
+    .modal-header { border-radius: 24px 24px 0 0; padding: 20px 24px; }
+    .modal-body { padding: 24px; }
+}</style>
 </head>
 <body>
 
@@ -316,63 +329,18 @@ $miembros = $conn->query("
                 <?php endif; ?>
             </form>
 
-            <!-- Tabla -->
+            <!-- Tabla de miembros -->
             <div class="table-card">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
                         <thead>
                             <tr>
                                 <th>Foto</th>
-                                <th>
-                                    <a href="?estado=<?= $filtro_activo ?>&sort=nombre&order=<?= ($sort=='nombre' && $order=='desc') ? 'asc' : 'desc' ?>&buscar=<?= urlencode($buscar) ?>">
-                                        Nombre
-                                        <?php if ($sort=='nombre'): ?>
-                                            <i class="bi bi-caret-<?= $order=='desc' ? 'down' : 'up' ?>-fill active"></i>
-                                        <?php else: ?>
-                                            <i class="bi bi-caret-down"></i>
-                                        <?php endif; ?>
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="?estado=<?= $filtro_activo ?>&sort=dni&order=<?= ($sort=='dni' && $order=='desc') ? 'asc' : 'desc' ?>&buscar=<?= urlencode($buscar) ?>">
-                                        DNI
-                                        <?php if ($sort=='dni'): ?>
-                                            <i class="bi bi-caret-<?= $order=='desc' ? 'down' : 'up' ?>-fill active"></i>
-                                        <?php else: ?>
-                                            <i class="bi bi-caret-down"></i>
-                                        <?php endif; ?>
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="?estado=<?= $filtro_activo ?>&sort=tipo&order=<?= ($sort=='tipo' && $order=='desc') ? 'asc' : 'desc' ?>&buscar=<?= urlencode($buscar) ?>">
-                                        Tipo
-                                        <?php if ($sort=='tipo'): ?>
-                                            <i class="bi bi-caret-<?= $order=='desc' ? 'down' : 'up' ?>-fill active"></i>
-                                        <?php else: ?>
-                                            <i class="bi bi-caret-down"></i>
-                                        <?php endif; ?>
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="?estado=<?= $filtro_activo ?>&sort=unidad&order=<?= ($sort=='unidad' && $order=='desc') ? 'asc' : 'desc' ?>&buscar=<?= urlencode($buscar) ?>">
-                                        Unidad
-                                        <?php if ($sort=='unidad'): ?>
-                                            <i class="bi bi-caret-<?= $order=='desc' ? 'down' : 'up' ?>-fill active"></i>
-                                        <?php else: ?>
-                                            <i class="bi bi-caret-down"></i>
-                                        <?php endif; ?>
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="?estado=<?= $filtro_activo ?>&sort=clases&order=<?= ($sort=='clases' && $order=='desc') ? 'asc' : 'desc' ?>&buscar=<?= urlencode($buscar) ?>">
-                                        Clases
-                                        <?php if ($sort=='clases'): ?>
-                                            <i class="bi bi-caret-<?= $order=='desc' ? 'down' : 'up' ?>-fill active"></i>
-                                        <?php else: ?>
-                                            <i class="bi bi-caret-down"></i>
-                                        <?php endif; ?>
-                                    </a>
-                                </th>
+                                <th>Nombre</th>
+                                <th>DNI</th>
+                                <th>Tipo</th>
+                                <th>Unidad</th>
+                                <th>Clases</th>
                                 <th>Estado</th>
                                 <th>Acción</th>
                             </tr>
@@ -380,7 +348,6 @@ $miembros = $conn->query("
                         <tbody>
                             <?php while ($m = $miembros->fetch_assoc()): ?>
                             <tr>
-                                <!-- Foto -->
                                 <td>
                                     <?php if ($m['foto']): ?>
                                         <img src="<?= $m['foto'] ?>" alt="Foto" class="avatar-circle">
@@ -418,19 +385,22 @@ $miembros = $conn->query("
                                 </td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-1">
+                                        <button class="btn btn-editar" onclick="editarMiembro(<?= $m['id'] ?>)">
+                                            <i class="bi bi-pencil me-1"></i> Editar
+                                        </button>
                                         <?php if ($m['activo']): ?>
-                                            <a href="cambiar_estado.php?id=<?= $m['id'] ?>&accion=desactivar" class="btn btn-action btn-outline-danger">
-                                                <i class="bi bi-person-x me-1"></i> Dar de baja
+                                            <a href="cambiar_estado.php?id=<?= $m['id'] ?>&accion=desactivar" class="btn btn-accion btn-outline-danger">
+                                                <i class="bi bi-person-x"></i> Dar de baja
                                             </a>
                                             <?php if ($m['tipo'] == 'conquistador' && $m['tiene_guia'] == 1): ?>
-                                                <a href="promover.php?id=<?= $m['id'] ?>" class="btn btn-action btn-outline-success"
-                                                   onclick="return confirm('¿Promover a Líder? Se cambiará su rol y podrá enseñar.')">
-                                                    <i class="bi bi-arrow-up-circle me-1"></i> Promover
+                                                <a href="promover.php?id=<?= $m['id'] ?>" class="btn btn-accion btn-outline-success"
+                                                   onclick="return confirm('¿Promover a Líder?')">
+                                                    <i class="bi bi-arrow-up-circle"></i> Promover
                                                 </a>
                                             <?php endif; ?>
                                         <?php else: ?>
-                                            <a href="cambiar_estado.php?id=<?= $m['id'] ?>&accion=activar" class="btn btn-action btn-outline-success">
-                                                <i class="bi bi-person-check me-1"></i> Reactivar
+                                            <a href="cambiar_estado.php?id=<?= $m['id'] ?>&accion=activar" class="btn btn-accion btn-outline-success">
+                                                <i class="bi bi-person-check"></i> Reactivar
                                             </a>
                                         <?php endif; ?>
                                     </div>
@@ -441,11 +411,141 @@ $miembros = $conn->query("
                     </table>
                 </div>
             </div>
+        </div>
+    </div>
 
+    <!-- Modales (Editar, Clases, Especialidades) -->
+    <div class="modal fade" id="modalEditarMiembro" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Editar Miembro</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="contenidoEditar"></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalClases" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title"><i class="bi bi-book-fill me-2"></i>Clases</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="contenidoClases"></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalEspecialidades" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-star-fill me-2"></i>Especialidades</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="contenidoEspecialidades"></div>
+            </div>
         </div>
     </div>
 
     <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Inicializar referencias a modales
+        const modalEditar = new bootstrap.Modal(document.getElementById('modalEditarMiembro'));
+        const modalClases = new bootstrap.Modal(document.getElementById('modalClases'));
+        const modalEspecialidades = new bootstrap.Modal(document.getElementById('modalEspecialidades'));
+
+        // --- Delegación de eventos para todos los submits ---
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (form.id === 'formEditarMiembro') {
+                e.preventDefault();
+                const formData = new FormData(form);
+                fetch('actualizar_miembro.php', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(r => r.text())
+                .then(text => {
+                    try {
+                        const data = JSON.parse(text);
+                        if (data.success) {
+                            alert(data.message);
+                            modalEditar.hide();
+                            location.reload();
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    } catch {
+                        console.error('Respuesta no JSON:', text);
+                        alert('Error inesperado. Mira la consola (F12).');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert('Error de red.');
+                });
+            }
+            else if (form.id === 'formClases') {
+                e.preventDefault();
+                const formData = new FormData(form);
+                fetch('actualizar_clases.php', { method: 'POST', body: formData })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert(data.message);
+                            modalClases.hide();
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    });
+            }
+            else if (form.id === 'formEspecialidades') {
+                e.preventDefault();
+                const formData = new FormData(form);
+                fetch('actualizar_especialidades.php', { method: 'POST', body: formData })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert(data.message);
+                            modalEspecialidades.hide();
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    });
+            }
+        });
+
+        function editarMiembro(id) {
+            document.getElementById('contenidoEditar').innerHTML = '<div class="text-center p-5"><div class="spinner-border"></div></div>';
+            modalEditar.show();
+            fetch('get_editar_miembro.php?id=' + id)
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('contenidoEditar').innerHTML = html;
+                });
+        }
+
+        function abrirClases(id) {
+            document.getElementById('contenidoClases').innerHTML = '<div class="text-center p-5"><div class="spinner-border"></div></div>';
+            modalClases.show();
+            fetch('get_clases_miembro.php?id=' + id)
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('contenidoClases').innerHTML = html;
+                });
+        }
+
+        function abrirEspecialidades(id) {
+            document.getElementById('contenidoEspecialidades').innerHTML = '<div class="text-center p-5"><div class="spinner-border"></div></div>';
+            modalEspecialidades.show();
+            fetch('get_especialidades_miembro.php?id=' + id)
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('contenidoEspecialidades').innerHTML = html;
+                });
+        }
+    </script>
 </body>
 </html>
-

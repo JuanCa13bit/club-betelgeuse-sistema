@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute();
             $usuario_id = $conn->insert_id;
 
-            // Determinar clase_actual_id para conquistadores
+            // Determinar clase_actual_id para conquistadores (según edad oficial)
             $clase_actual_id = null;
             if ($tipo_miembro === 'conquistador') {
                 $clase_result = $conn->query("SELECT id FROM clases_regulares WHERE edad_requerida = $edad_oficial")->fetch_assoc();
@@ -105,12 +105,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt->execute();
 
-            // Registrar logro de clase regular automáticamente
-            if ($tipo_miembro === 'conquistador' && $clase_actual_id) {
-                $stmt_logro = $conn->prepare("INSERT IGNORE INTO logros_clase_regular (miembro_id, clase_regular_id, anio) VALUES (?, ?, YEAR(CURDATE()))");
-                $stmt_logro->bind_param("ii", $miembro_id, $clase_actual_id);
-                $stmt_logro->execute();
-            }
+            // ❌ Eliminado: antes aquí se insertaba un logro de clase regular automáticamente.
+            // Ahora solo se asigna la clase actual (clase_actual_id), y el logro
+            // se registrará manualmente en el módulo de Logros cuando el líder lo indique.
 
             // Líder: guardar clase que lidera
             if ($tipo_miembro === 'lider' && !empty($clase_lider_id)) {
@@ -156,11 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-bottom: 1px solid rgba(255,255,255,0.06);
         }
         .navbar-register .navbar-brand {
-            font-weight: 700;
-            font-size: 1.1rem;
-            color: white !important;
-            letter-spacing: 0.3px;
-            transition: var(--transition);
+            font-weight: 700; font-size: 1.1rem; color: white !important; letter-spacing: 0.3px; transition: var(--transition);
         }
         .navbar-register .navbar-brand:hover { color: var(--accent-club) !important; }
 
@@ -175,119 +168,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .register-header h2 {
-            font-weight: 800;
-            font-size: 1.8rem;
-            color: #0f172a;
-            margin-bottom: 6px;
+            font-weight: 800; font-size: 1.8rem; color: #0f172a; margin-bottom: 6px;
         }
         .register-header p {
-            color: #64748b;
-            font-weight: 500;
-            font-size: 0.95rem;
-            margin-bottom: 30px;
+            color: #64748b; font-weight: 500; font-size: 0.95rem; margin-bottom: 30px;
         }
 
         .section-title {
-            font-weight: 700;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #94a3b8;
-            margin-bottom: 18px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #f1f5f9;
+            font-weight: 700; font-size: 0.85rem; text-transform: uppercase;
+            letter-spacing: 1.5px; color: #94a3b8; margin-bottom: 18px;
+            padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;
         }
 
         .form-label {
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: #334155;
-            margin-bottom: 6px;
+            font-weight: 600; font-size: 0.85rem; color: #334155; margin-bottom: 6px;
         }
         .form-control, .form-select {
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            padding: 10px 14px;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: var(--transition);
-            background: #fafbfc;
-            color: #0f172a;
+            border-radius: 12px; border: 1px solid #e2e8f0; padding: 10px 14px;
+            font-size: 0.9rem; font-weight: 500; transition: var(--transition);
+            background: #fafbfc; color: #0f172a;
         }
         .form-control:focus, .form-select:focus {
-            border-color: var(--accent-club);
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
-            background: white;
-            outline: none;
+            border-color: var(--accent-club); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1); background: white; outline: none;
         }
 
         .photo-upload-area {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
         }
         .photo-preview {
-            width: 70px;
-            height: 70px;
-            border-radius: 18px;
-            background: #f1f5f9;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2rem;
-            color: #94a3b8;
-            border: 2px dashed #cbd5e1;
-            transition: var(--transition);
-            overflow: hidden;
-            background-size: cover;
-            background-position: center;
-            flex-shrink: 0;
+            width: 70px; height: 70px; border-radius: 18px; background: #f1f5f9;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; color: #94a3b8; border: 2px dashed #cbd5e1;
+            transition: var(--transition); overflow: hidden;
+            background-size: cover; background-position: center; flex-shrink: 0;
         }
         .photo-preview.has-photo {
-            border-style: solid;
-            border-color: var(--accent-club);
+            border-style: solid; border-color: var(--accent-club);
         }
 
         .btn-register {
             background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
-            color: white;
-            border: none;
-            font-weight: 700;
-            font-size: 1rem;
-            padding: 12px 32px;
-            border-radius: 14px;
-            transition: var(--transition);
+            color: white; border: none; font-weight: 700; font-size: 1rem;
+            padding: 12px 32px; border-radius: 14px; transition: var(--transition);
             box-shadow: 0 8px 20px -8px rgba(30, 64, 175, 0.3);
         }
         .btn-register:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 28px -6px rgba(30, 64, 175, 0.4);
+            transform: translateY(-2px); box-shadow: 0 12px 28px -6px rgba(30, 64, 175, 0.4);
             background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
         }
 
         .alert-success {
-            border-radius: 16px;
-            border-left: 4px solid #10b981;
-            background: #f0fdf4;
-            color: #065f46;
-            font-weight: 600;
+            border-radius: 16px; border-left: 4px solid #10b981; background: #f0fdf4;
+            color: #065f46; font-weight: 600;
         }
         .alert-danger {
-            border-radius: 16px;
-            border-left: 4px solid #ef4444;
-            background: #fef2f2;
-            color: #991b1b;
-            font-weight: 500;
+            border-radius: 16px; border-left: 4px solid #ef4444; background: #fef2f2;
+            color: #991b1b; font-weight: 500;
         }
 
         .form-check-input:checked {
-            background-color: var(--accent-club);
-            border-color: var(--accent-club);
+            background-color: var(--accent-club); border-color: var(--accent-club);
         }
         .form-check-label {
-            font-weight: 600;
-            color: #475569;
+            font-weight: 600; color: #475569;
         }
 
         @media (max-width: 768px) {
@@ -501,4 +444,3 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script src="assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
-

@@ -436,6 +436,11 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                 <input type="hidden" name="especialidades" id="especialidadesInput">
                             </div>
 
+                            <!-- BOTÓN GUARDAR (MOVIDO ANTES DE LAS MAESTRÍAS) -->
+                            <button type="submit" name="guardar" class="btn btn-guardar w-100 mt-3">
+                                <i class="bi bi-save me-2"></i> Guardar Todos los Logros
+                            </button>
+
                             <!-- Maestrías -->
                             <div class="cart-card">
                                 <h5><i class="bi bi-award-fill text-warning me-2"></i>Progreso de Maestrías</h5>
@@ -506,9 +511,6 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                 ?>
                             </div>
 
-                            <button type="submit" name="guardar" class="btn btn-guardar w-100 mt-3">
-                                <i class="bi bi-save me-2"></i> Guardar Todos los Logros
-                            </button>
                         </form>
                     </div>
                 </div>
@@ -569,21 +571,51 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
             actualizarInputs();
         }
 
-        // --- Funciones para especialidades (común) ---
+        // --- FUNCIÓN CORREGIDA PARA CARGAR ESPECIALIDADES ---
         function cargarEspecialidades() {
             var catId = document.getElementById('categoriaSelect').value;
             var espSelect = document.getElementById('especialidadSelect');
+            
+            // Limpiar y mostrar "Cargando..."
             espSelect.innerHTML = '<option value="">Cargando...</option>';
             espSelect.disabled = true;
             document.getElementById('btnAgregar').disabled = true;
-            if (!catId) return;
-            var excluir = especialidadesYaTiene.concat(especialidadesAgregadas);
-            fetch('get_especialidades.php?categoria=' + catId + '&excluir=' + JSON.stringify(excluir))
-                .then(r => r.json())
-                .then(data => {
+
+            if (!catId) {
+                espSelect.innerHTML = '<option value="">2. Seleccionar especialidad</option>';
+                return;
+            }
+
+            var url = 'get_especialidades.php?categoria=' + catId;
+            console.log('Consultando:', url);
+
+            fetch(url)
+                .then(function(response) {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(function(data) {
+                    console.log('Especialidades recibidas:', data);
                     espSelect.innerHTML = '<option value="">2. Seleccionar especialidad</option>';
-                    data.forEach(e => { espSelect.innerHTML += `<option value="${e.id}">${e.nombre_especialidad}</option>`; });
+                    
+                    if (data.length === 0) {
+                        espSelect.innerHTML += '<option value="" disabled>No hay especialidades disponibles</option>';
+                    } else {
+                        data.forEach(function(e) {
+                            var option = document.createElement('option');
+                            option.value = e.id;
+                            option.textContent = e.nombre_especialidad;
+                            espSelect.appendChild(option);
+                        });
+                    }
                     espSelect.disabled = false;
+                })
+                .catch(function(error) {
+                    console.error('Error al obtener especialidades:', error);
+                    espSelect.innerHTML = '<option value="">Error al cargar</option>';
+                    alert('No se pudieron cargar las especialidades. Revisa la consola (F12).');
                 });
         }
 
@@ -672,4 +704,3 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
     <script src="assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
-
