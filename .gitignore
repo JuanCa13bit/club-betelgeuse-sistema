@@ -1,0 +1,19 @@
+# Archivos de configuración con contraseñas
+includes/config.php
+
+# Dependencias de Composer (si usas)
+/vendor/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Backups y archivos SQL
+*.bak
+*.sql
+*.zip
+
+# Documentación con credenciales (si tienes el resumen en el proyecto)
+documentacion_proyecto.md   # o como se llame tu archivo de resumen
