@@ -7,53 +7,57 @@ require_once 'includes/PHPMailer/src/SMTP.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
+// --- CONFIGURACIÓN: cambia esto ---
+$gmail_user = 'clubbetelgeuse2017@gmail.com';
+$gmail_pass = 'sgvy jpaj blqg ircw'; // <-- PON LA CLAVE REAL AQUÍ
+// ---------------------------------
+
+$modo = $_GET['modo'] ?? 'diario';
 $forzar = isset($_GET['forzar']);
 $hoy = date('Y-m-d');
-$dia_semana = date('N'); // 1=Lunes, 5=Viernes
 
-echo "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Notificaciones</title>
-    <link href='assets/css/bootstrap.min.css' rel='stylesheet'></head><body class='container mt-4'>";
+if (!in_array($modo, ['diario', 'semanal', 'mensual'])) {
+    die("Modo no válido.");
+}
 
-// Verificar si ya se envió hoy
-$check = $conn->query("SELECT COUNT(*) as total FROM notificacion_envios WHERE fecha_envio = '$hoy'");
+// Control de duplicados
+$check = $conn->query("SELECT COUNT(*) as total FROM notificacion_envios WHERE fecha_envio = '$hoy' AND modo = '$modo'");
 if ($check->fetch_assoc()['total'] > 0 && !$forzar) {
-    echo "<div class='alert alert-info'>
-        <h4>✅ Notificaciones ya enviadas hoy (" . date('d/m/Y') . ")</h4>
-        <a href='?forzar=1' class='btn btn-warning btn-sm'>Forzar reenvío</a>
-        <a href='dashboard.php' class='btn btn-secondary btn-sm'>Volver</a>
-    </div></body></html>";
-    exit;
+    die("Notificaciones de modo '$modo' ya enviadas hoy.");
 }
-
 if ($forzar) {
-    $conn->query("DELETE FROM notificacion_envios WHERE fecha_envio = '$hoy'");
+    $conn->query("DELETE FROM notificacion_envios WHERE fecha_envio = '$hoy' AND modo = '$modo'");
 }
 
-// --- LÓGICA DE FECHAS ---
-if ($dia_semana == 5) {
-    // Es viernes: resumen de la SEMANA SIGUIENTE (lunes a domingo)
-    $inicio = date('Y-m-d', strtotime('next monday'));
-    $fin = date('Y-m-d', strtotime('next sunday'));
-    $titulo_rango = "Resumen Semanal: " . date('d/m', strtotime($inicio)) . " al " . date('d/m', strtotime($fin));
-} else {
-    // Días normales: hoy + próximos 7 días
-    $inicio = $hoy;
-    $fin = date('Y-m-d', strtotime('+7 days'));
-    $titulo_rango = "Notificaciones del " . date('d/m/Y');
+// Rango de fechas y asunto
+switch ($modo) {
+    case 'diario':
+        $inicio = $hoy; $fin = $hoy;
+        $asunto = '📅 Notificaciones del día ' . date('d/m/Y');
+        break;
+    case 'semanal':
+        $inicio = date('Y-m-d', strtotime('next monday'));
+        $fin = date('Y-m-d', strtotime('next sunday'));
+        $asunto = '📅 Resumen Semanal del ' . date('d/m', strtotime($inicio)) . ' al ' . date('d/m', strtotime($fin));
+        break;
+    case 'mensual':
+        $inicio = date('Y-m-01', strtotime('first day of next month'));
+        $fin = date('Y-m-t', strtotime('first day of next month'));
+        $nombre_mes = date('F', strtotime($inicio));
+        $asunto = '📅 Actividades de ' . $nombre_mes . ' ' . date('Y', strtotime($inicio));
+        break;
 }
 
-// Cumpleaños en el rango
+// Obtener eventos y cumpleaños
 $cumpleanios = $conn->query("
-    SELECT nombre, apellido, fecha_nacimiento,
-           TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) AS edad,
-           DATE_FORMAT(fecha_nacimiento, '%d/%m') AS fecha
+    SELECT nombre, apellido, DATE_FORMAT(fecha_nacimiento, '%d/%m') AS fecha,
+           TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) AS edad
     FROM usuarios
     WHERE DATE_FORMAT(fecha_nacimiento, '%m-%d') BETWEEN 
           DATE_FORMAT('$inicio', '%m-%d') AND DATE_FORMAT('$fin', '%m-%d')
     ORDER BY DATE_FORMAT(fecha_nacimiento, '%m-%d')
 ");
 
-// Eventos en el rango
 $eventos = $conn->query("
     SELECT titulo, descripcion, fecha, hora
     FROM eventos_calendario
@@ -61,12 +65,9 @@ $eventos = $conn->query("
     ORDER BY fecha, hora
 ");
 
-// Si no hay nada, no enviar
 $hay_noticias = ($cumpleanios->num_rows > 0 || $eventos->num_rows > 0);
-
-if (!$hay_noticias) {
-    echo "<div class='alert alert-info'><h4>😊 Sin novedades para el período</h4><a href='dashboard.php' class='btn btn-secondary'>Volver</a></div></body></html>";
-    exit;
+if ($modo == 'diario' && !$hay_noticias) {
+    die("No hay eventos ni cumpleaños hoy.");
 }
 
 // Construir mensaje HTML
@@ -78,18 +79,16 @@ $mensaje = "<html><head><meta charset='UTF-8'><style>
     .item{padding:8px 0;border-bottom:1px solid #eee}
     .footer{text-align:center;color:#999;font-size:12px;margin-top:20px}
 </style></head><body>
-<div class='header'><h2>⭐ Club Betelgeuse</h2><p>$titulo_rango</p></div>";
+<div class='header'><h2>⭐ Club Betelgeuse</h2><p>$asunto</p></div>";
 
-// Cumpleaños
 if ($cumpleanios->num_rows > 0) {
     $mensaje .= "<div class='section'><h3>🎂 Cumpleaños</h3>";
     while ($c = $cumpleanios->fetch_assoc()) {
-        $mensaje .= "<div class='item'><strong>{$c['nombre']} {$c['apellido']}</strong> - {$c['fecha']} (" . ($c['edad'] + 1) . " años)</div>";
+        $mensaje .= "<div class='item'><strong>{$c['nombre']} {$c['apellido']}</strong> - {$c['fecha']} (" . ($c['edad']+1) . " años)</div>";
     }
     $mensaje .= "</div>";
 }
 
-// Eventos
 if ($eventos->num_rows > 0) {
     $mensaje .= "<div class='section'><h3>📅 Eventos</h3>";
     while ($e = $eventos->fetch_assoc()) {
@@ -102,41 +101,42 @@ if ($eventos->num_rows > 0) {
     $mensaje .= "</div>";
 }
 
+if (!$hay_noticias) {
+    $mensaje .= "<div class='section'><h3>😊 Sin actividades programadas</h3><p>No hay eventos ni cumpleaños en este período.</p></div>";
+}
+
 $mensaje .= "<div class='footer'>Club Betelgeuse © " . date('Y') . "</div></body></html>";
 
-// Enviar a cada destinatario
+// Enviar correos
 $destinatarios = $conn->query("SELECT id, email, nombre FROM notificacion_destinatarios WHERE activo = 1");
-$enviados = 0;
-$errores = 0;
+echo "Destinatarios encontrados: " . $destinatarios->num_rows . "<br>";
+$enviados = 0; $errores = 0;
 
 while ($d = $destinatarios->fetch_assoc()) {
+    echo "Enviando a: " . $d['email'] . "... ";
     $mail = new PHPMailer(true);
     try {
         $mail->isSMTP();
         $mail->Host = 'smtp.gmail.com';
         $mail->SMTPAuth = true;
-        $mail->Username = 'clubbetelgeuse2017@gmail.com';
-        $mail->Password = 'sgvy jpaj blqg ircw'; // ⚠️ CAMBIAR AQUÍ
+        $mail->Username = $gmail_user;
+        $mail->Password = $gmail_pass;
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port = 587;
         $mail->CharSet = 'UTF-8';
-
-        $mail->setFrom('clubbetelgeuse2017@gmail.com', 'Club Betelgeuse');
+        $mail->setFrom($gmail_user, 'Club Betelgeuse');
         $mail->addAddress($d['email'], $d['nombre']);
         $mail->isHTML(true);
-        $mail->Subject = ($dia_semana == 5) ? '📅 ' . $titulo_rango : '📅 Notificaciones Club Betelgeuse - ' . date('d/m/Y');
+        $mail->Subject = $asunto;
         $mail->Body = $mensaje;
-
         $mail->send();
-        $conn->query("INSERT IGNORE INTO notificacion_envios (destinatario_id, fecha_envio) VALUES ({$d['id']}, '$hoy')");
+        $conn->query("INSERT IGNORE INTO notificacion_envios (destinatario_id, fecha_envio, modo) VALUES ({$d['id']}, '$hoy', '$modo')");
         $enviados++;
+        echo "✅<br>";
     } catch (Exception $e) {
         $errores++;
+        echo "❌ (" . $mail->ErrorInfo . ")<br>";
     }
 }
 
-echo "<div class='card'><div class='card-header bg-success text-white'><h4>✅ Enviados: $enviados</h4></div>";
-if ($errores > 0) echo "<div class='alert alert-danger'>❌ Errores: $errores</div>";
-echo "<div class='card-body'><a href='dashboard.php' class='btn btn-primary'>Volver</a></div></div>";
-echo "<hr><h4>Vista previa:</h4><div class='card'><div class='card-body'>$mensaje</div></div></body></html>";
-?>
+echo "<br>✅ Modo: $modo | Enviados: $enviados | Errores: $errores";

@@ -52,6 +52,7 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard · Club Betelgeuse</title>
@@ -188,10 +189,19 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
         }
         .ranking-item:hover { background: #f1f5f9; }
 
+        
         @media (max-width: 768px) {
-            .main-content { padding: 20px; }
-        }
-    </style>
+        .table-responsive { overflow-x: auto; }
+        .card-table { padding: 15px; }
+        .stat-card { margin-bottom: 10px; }
+        .quick-action { padding: 15px 10px; }
+        .quick-action .action-icon { font-size: 1.5rem; }
+        .quick-action h5 { font-size: 0.75rem; }
+        .topbar { flex-direction: column; gap: 10px; }
+        .topbar h2 { font-size: 1.2rem; }
+        .main-content { margin-left: 0 !important; padding: 20px; }
+    }
+</style>
 </head>
 <body>
 
@@ -478,6 +488,11 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
+
+    
 </body>
 </html>
+
+
+
