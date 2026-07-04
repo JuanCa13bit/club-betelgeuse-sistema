@@ -1,6 +1,8 @@
 <?php
 require_once 'includes/config.php';
 
+// Pista para recuperación de contraseña
+$pista_admin = 'Snow Betelgeuse 2017';
 
 // Verificar bloqueo por intentos fallidos
 if (isset($_SESSION['login_bloqueo']) && $_SESSION['login_bloqueo'] > time()) {
@@ -98,6 +100,14 @@ if (isset($_SESSION['login_bloqueo']) && $_SESSION['login_bloqueo'] > time()) {
             border-color: var(--accent-yellow);
             box-shadow: 0 0 0 3px rgba(255, 211, 0, 0.15);
         }
+        .input-group .form-control {
+            border-radius: 12px 0 0 12px;
+        }
+        .input-group-text {
+            border-radius: 0 12px 12px 0;
+            border: 1px solid #e2e8f0;
+            border-left: none;
+        }
         .btn-login {
             background: linear-gradient(135deg, var(--primary-blue) 0%, #1e40af 100%);
             color: white;
@@ -116,6 +126,32 @@ if (isset($_SESSION['login_bloqueo']) && $_SESSION['login_bloqueo'] > time()) {
             border-radius: 12px;
             font-weight: 600;
             font-size: 0.9rem;
+        }
+        .btn-pista {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            padding: 0;
+        }
+        .btn-pista:hover {
+            color: var(--primary-blue);
+        }
+        .pista-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #475569;
+            display: none;
+        }
+        .pista-box.show {
+            display: block;
         }
     </style>
 </head>
@@ -136,18 +172,51 @@ if (isset($_SESSION['login_bloqueo']) && $_SESSION['login_bloqueo'] > time()) {
                 <label class="form-label fw-semibold">Email</label>
                 <input type="email" name="email" class="form-control" required autofocus>
             </div>
-            <div class="mb-4">
+            <div class="mb-3">
                 <label class="form-label fw-semibold">Contraseña</label>
-                <input type="password" name="password" class="form-control" required>
+                <div class="input-group">
+                    <input type="password" name="password" class="form-control" id="password" required>
+                    <span class="input-group-text bg-white" onclick="togglePassword()" style="cursor: pointer;">
+                        <i class="bi bi-eye-fill" id="ojoIcono"></i>
+                    </span>
+                </div>
             </div>
-            <button type="submit" class="btn btn-login w-100">
+            <button type="submit" class="btn btn-login w-100 mb-3">
                 <i class="bi bi-shield-lock-fill me-2"></i> Ingresar
             </button>
+            <div class="text-center">
+                <button type="button" class="btn-pista" onclick="mostrarPista()">
+                    <i class="bi bi-question-circle"></i> ¿Olvidaste tu contraseña?
+                </button>
+                <div class="pista-box" id="pistaBox">
+                    <i class="bi bi-lightbulb-fill text-warning me-1"></i>
+                    <strong>Pista:</strong> <?= $pista_admin ?>
+                </div>
+            </div>
         </form>
         <div class="text-center mt-3">
             <a href="index.php" class="text-muted small">← Volver al inicio</a>
         </div>
     </div>
+
+    <script>
+    function togglePassword() {
+        const pass = document.getElementById('password');
+        const icon = document.getElementById('ojoIcono');
+        if (pass.type === 'password') {
+            pass.type = 'text';
+            icon.className = 'bi bi-eye-slash-fill';
+        } else {
+            pass.type = 'password';
+            icon.className = 'bi bi-eye-fill';
+        }
+    }
+
+    function mostrarPista() {
+        const box = document.getElementById('pistaBox');
+        box.classList.toggle('show');
+    }
+    </script>
     <script src="assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
