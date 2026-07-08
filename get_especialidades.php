@@ -1,47 +1,46 @@
 <?php
 require_once 'includes/config.php';
 
-// Parámetros
 $categoria_id = isset($_GET['categoria']) ? intval($_GET['categoria']) : 0;
-$excluir_ids = [];
+$q = isset($_GET['q']) ? trim($_GET['q']) : '';
+$excluir = isset($_GET['excluir']) ? json_decode($_GET['excluir'], true) : [];
+if (!is_array($excluir)) $excluir = [];
 
-// Decodificar lista de exclusiones (opcional)
-if (isset($_GET['excluir'])) {
-    $excluir = json_decode($_GET['excluir'], true);
-    if (is_array($excluir)) {
-        // Asegurar que todos sean enteros
-        foreach ($excluir as $id) {
-            $id = intval($id);
-            if ($id > 0) $excluir_ids[] = $id;
-        }
+$sql = "SELECT e.id, e.nombre_especialidad, c.nombre_categoria 
+        FROM especialidades e 
+        JOIN categorias_especialidades c ON e.categoria_id = c.id 
+        WHERE 1=1";
+
+$params = [];
+$types = '';
+
+if ($categoria_id > 0) {
+    $sql .= " AND e.categoria_id = ?";
+    $params[] = $categoria_id;
+    $types .= 'i';
+}
+
+if (!empty($q)) {
+    $sql .= " AND e.nombre_especialidad LIKE ?";
+    $params[] = "%$q%";
+    $types .= 's';
+}
+
+if (!empty($excluir)) {
+    $placeholders = implode(',', array_fill(0, count($excluir), '?'));
+    $sql .= " AND e.id NOT IN ($placeholders)";
+    foreach ($excluir as $id) {
+        $params[] = intval($id);
+        $types .= 'i';
     }
 }
 
-// Construir consulta
-$sql = "SELECT id, nombre_especialidad FROM especialidades WHERE categoria_id = ?";
-if (!empty($excluir_ids)) {
-    $placeholders = implode(',', array_fill(0, count($excluir_ids), '?'));
-    $sql .= " AND id NOT IN ($placeholders)";
-}
-$sql .= " ORDER BY nombre_especialidad";
+$sql .= " ORDER BY c.nombre_categoria, e.nombre_especialidad";
 
 $stmt = $conn->prepare($sql);
-if (!$stmt) {
-    header('Content-Type: application/json');
-    echo json_encode(['error' => 'Error en la consulta']);
-    exit;
-}
-
-// Vincular parámetros
-if (!empty($excluir_ids)) {
-    $types = str_repeat('i', count($excluir_ids) + 1);
-    $params = array_merge([$categoria_id], $excluir_ids);
-    // bind_param con spread operator
+if (!empty($params)) {
     $stmt->bind_param($types, ...$params);
-} else {
-    $stmt->bind_param("i", $categoria_id);
 }
-
 $stmt->execute();
 $result = $stmt->get_result();
 

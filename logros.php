@@ -128,16 +128,17 @@ if ($miembro_id) {
             JOIN usuarios u ON m.usuario_id = u.id
             WHERE m.id = ?
         ");
-        // Obtener clases ya completadas por el líder
-        $res_reg = $conn->query("SELECT clase_regular_id FROM logros_clase_regular WHERE miembro_id = $miembro_id");
-        while ($r = $res_reg->fetch_assoc()) $regulares_existentes[] = (int)$r['clase_regular_id'];
-        $res_av = $conn->query("SELECT clase_avanzada_id FROM logros_clase_avanzada WHERE miembro_id = $miembro_id");
-        while ($r = $res_av->fetch_assoc()) $avanzadas_existentes[] = (int)$r['clase_avanzada_id'];
     }
     $stmt->bind_param("i", $miembro_id);
     $stmt->execute();
     $miembro_info = $stmt->get_result()->fetch_assoc();
     
+    // Obtener clases ya completadas (para todos los tipos)
+    $res_reg = $conn->query("SELECT clase_regular_id FROM logros_clase_regular WHERE miembro_id = $miembro_id");
+    while ($r = $res_reg->fetch_assoc()) $regulares_existentes[] = (int)$r['clase_regular_id'];
+    $res_av = $conn->query("SELECT clase_avanzada_id FROM logros_clase_avanzada WHERE miembro_id = $miembro_id");
+    while ($r = $res_av->fetch_assoc()) $avanzadas_existentes[] = (int)$r['clase_avanzada_id'];
+
     // Especialidades que ya tiene
     $stmt2 = $conn->prepare("SELECT especialidad_id FROM logros_especialidad WHERE miembro_id = ?");
     $stmt2->bind_param("i", $miembro_id);
@@ -219,6 +220,21 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
         .alert-success { border-radius: 16px; border-left: 4px solid #10b981; background: #f0fdf4; color: #065f46; font-weight: 600; }
         .alert-danger { border-radius: 16px; border-left: 4px solid #ef4444; background: #fef2f2; color: #991b1b; font-weight: 500; }
         .maestria-item { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+
+        /* Estilos para pestañas */
+        .nav-tabs .nav-link {
+            border: none; color: #64748b; font-weight: 600; padding: 12px 20px; border-radius: 12px 12px 0 0;
+        }
+        .nav-tabs .nav-link.active {
+            background: white; color: var(--primary-club); border-bottom: 3px solid var(--accent-club);
+        }
+        .resultado-busqueda {
+            max-height: 200px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px;
+        }
+        .resultado-item {
+            display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9;
+        }
+        .resultado-item:last-child { border-bottom: none; }
 
         @media (max-width: 768px) {
             .logros-card { padding: 24px 18px; border-radius: 22px; }
@@ -350,14 +366,18 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                     <?php endif; ?>
                                 </div>
                             <?php else: ?>
-                                <!-- Líder: carritos de clases regulares y avanzadas -->
+                                <!-- Líder: carritos de clases regulares y avanzadas (solo nuevas) -->
                                 <div class="cart-card">
                                     <h5><i class="bi bi-book-fill me-2"></i>Clases Regulares</h5>
                                     <div class="row g-2 mb-3">
                                         <div class="col-md-5">
                                             <select id="regularSelect" class="form-select">
                                                 <option value="">Seleccionar clase regular</option>
-                                                <?php $clases->data_seek(0); while ($c = $clases->fetch_assoc()): ?>
+                                                <?php
+                                                $clases->data_seek(0);
+                                                while ($c = $clases->fetch_assoc()):
+                                                    if (in_array($c['id'], $regulares_existentes)) continue; // excluye las que ya tiene
+                                                ?>
                                                     <option value="<?= $c['id'] ?>"><?= $c['nombre'] ?></option>
                                                 <?php endwhile; ?>
                                             </select>
@@ -383,7 +403,11 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                         <div class="col-md-5">
                                             <select id="avanzadaSelect" class="form-select">
                                                 <option value="">Seleccionar clase avanzada</option>
-                                                <?php $avanzadas->data_seek(0); while ($a = $avanzadas->fetch_assoc()): ?>
+                                                <?php
+                                                $avanzadas->data_seek(0);
+                                                while ($a = $avanzadas->fetch_assoc()):
+                                                    if (in_array($a['id'], $avanzadas_existentes)) continue; // excluye las que ya tiene
+                                                ?>
                                                     <option value="<?= $a['id'] ?>"><?= $a['nombre'] ?> (<?= $a['clase_base'] ?>)</option>
                                                 <?php endwhile; ?>
                                             </select>
@@ -404,29 +428,65 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                 </div>
                             <?php endif; ?>
 
-                            <!-- Especialidades (común) -->
+                            <!-- Especialidades (común) con pestañas -->
                             <div class="cart-card">
                                 <h5><i class="bi bi-star-fill text-warning me-2"></i>Especialidades</h5>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-md-5">
-                                        <select id="categoriaSelect" class="form-select" onchange="cargarEspecialidades()">
-                                            <option value="">1. Seleccionar categoría</option>
-                                            <?php $categorias->data_seek(0); while ($cat = $categorias->fetch_assoc()): ?>
-                                                <option value="<?= $cat['id'] ?>"><?= $cat['nombre_categoria'] ?></option>
-                                            <?php endwhile; ?>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-5">
-                                        <select id="especialidadSelect" class="form-select" disabled onchange="habilitarAgregar()">
-                                            <option value="">2. Seleccionar especialidad</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <button type="button" id="btnAgregar" class="btn btn-success w-100 rounded-pill" disabled onclick="agregarEspecialidad()">
-                                            <i class="bi bi-plus-lg"></i> Agregar
+                                
+                                <!-- Pestañas -->
+                                <ul class="nav nav-tabs mb-3" id="tabEspecialidades" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="buscar-tab" data-bs-toggle="tab" data-bs-target="#buscar" type="button" role="tab" aria-controls="buscar" aria-selected="true">
+                                            <i class="bi bi-search"></i> Buscar por nombre
                                         </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="categoria-tab" data-bs-toggle="tab" data-bs-target="#categoria" type="button" role="tab" aria-controls="categoria" aria-selected="false">
+                                            <i class="bi bi-folder"></i> Por categoría
+                                        </button>
+                                    </li>
+                                </ul>
+                                
+                                <!-- Contenido de pestañas -->
+                                <div class="tab-content" id="tabContentEspecialidades">
+                                    <!-- Pestaña Buscar -->
+                                    <div class="tab-pane fade show active" id="buscar" role="tabpanel" aria-labelledby="buscar-tab">
+                                        <div class="input-group mb-2">
+                                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                            <input type="text" id="buscarEspecialidadInput" class="form-control" placeholder="Escribe para buscar especialidad..." oninput="buscarEspecialidadesConDebounce()">
+                                        </div>
+                                        <div class="resultado-busqueda" id="resultadosBusqueda">
+                                            <p class="text-muted text-center">Escribe algo para buscar especialidades.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Pestaña Categoría -->
+                                    <div class="tab-pane fade" id="categoria" role="tabpanel" aria-labelledby="categoria-tab">
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-md-5">
+                                                <select id="categoriaSelect" class="form-select" onchange="cargarEspecialidadesPorCategoria()">
+                                                    <option value="">1. Seleccionar categoría</option>
+                                                    <?php $categorias->data_seek(0); while ($cat = $categorias->fetch_assoc()): ?>
+                                                        <option value="<?= $cat['id'] ?>"><?= $cat['nombre_categoria'] ?></option>
+                                                    <?php endwhile; ?>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-5">
+                                                <select id="especialidadSelect" class="form-select" disabled onchange="habilitarAgregarCategoria()">
+                                                    <option value="">2. Seleccionar especialidad</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <button type="button" id="btnAgregarCategoria" class="btn btn-success w-100 rounded-pill" disabled onclick="agregarEspecialidadDesdeCategoria()">
+                                                    <i class="bi bi-plus-lg"></i> Agregar
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
+                                
+                                <!-- Carrito común -->
+                                <hr>
+                                <h6 class="fw-bold">Carrito de especialidades</h6>
                                 <table class="table table-sm table-borderless" id="tablaEspecialidades">
                                     <thead><tr><th>Especialidad</th><th>Categoría</th><th></th></tr></thead>
                                     <tbody id="tbodyEspecialidades">
@@ -436,7 +496,7 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                 <input type="hidden" name="especialidades" id="especialidadesInput">
                             </div>
 
-                            <!-- BOTÓN GUARDAR (MOVIDO ANTES DE LAS MAESTRÍAS) -->
+                            <!-- BOTÓN GUARDAR -->
                             <button type="submit" name="guardar" class="btn btn-guardar w-100 mt-3">
                                 <i class="bi bi-save me-2"></i> Guardar Todos los Logros
                             </button>
@@ -519,92 +579,128 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
     </div>
 
     <script>
-        // Precarga de datos existentes
-        var regularesYaTiene = <?= json_encode($regulares_existentes) ?>;
-        var avanzadasYaTiene = <?= json_encode($avanzadas_existentes) ?>;
+        // Arrays globales
         var especialidadesYaTiene = <?= json_encode($especialidades_ya_tiene) ?>;
-        
-        var regularesAgregadas = regularesYaTiene.slice();
-        var avanzadasAgregadas = avanzadasYaTiene.slice();
         var especialidadesAgregadas = [];
-
-        // Inicializar tablas con datos existentes
+        var timeoutBusqueda = null;
+        
+        // Textos originales de los selects (para restaurar después)
+        window.textosOriginales = {};
+        
+        // -------------------------------------------------
+        // FUNCIONES PARA CLASES REGULARES Y AVANZADAS (LÍDERES)
+        // -------------------------------------------------
+        var regularesAgregadas = [];
+        var avanzadasAgregadas = [];
+        
         window.addEventListener('DOMContentLoaded', function() {
             actualizarTabla('Regulares');
             actualizarTabla('Avanzadas');
             actualizarInputs();
         });
 
-        // --- Funciones para clases regulares (líder) ---
         function agregarRegular() {
-            var select = document.getElementById('regularSelect');
-            var id = select.value;
+            const select = document.getElementById('regularSelect');
+            const id = select.value;
             if (!id) return;
-            if (regularesAgregadas.includes(id)) { alert('Esta clase ya está en la lista.'); return; }
+            if (regularesAgregadas.includes(id)) { alert('Esta clase ya fue agregada.'); return; }
             regularesAgregadas.push(id);
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === id) { select.remove(i); break; }
+            }
+            select.value = '';
             actualizarTabla('Regulares');
             actualizarInputs();
-            select.value = '';
         }
 
         function quitarRegular(id) {
             regularesAgregadas = regularesAgregadas.filter(e => e !== id);
+            restaurarOpcion('regularSelect', id);
             actualizarTabla('Regulares');
             actualizarInputs();
         }
 
-        // --- Funciones para clases avanzadas (líder) ---
         function agregarAvanzada() {
-            var select = document.getElementById('avanzadaSelect');
-            var id = select.value;
+            const select = document.getElementById('avanzadaSelect');
+            const id = select.value;
             if (!id) return;
-            if (avanzadasAgregadas.includes(id)) { alert('Esta clase ya está en la lista.'); return; }
+            if (avanzadasAgregadas.includes(id)) { alert('Esta clase ya fue agregada.'); return; }
             avanzadasAgregadas.push(id);
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === id) { select.remove(i); break; }
+            }
+            select.value = '';
             actualizarTabla('Avanzadas');
             actualizarInputs();
-            select.value = '';
         }
 
         function quitarAvanzada(id) {
             avanzadasAgregadas = avanzadasAgregadas.filter(e => e !== id);
+            restaurarOpcion('avanzadaSelect', id);
             actualizarTabla('Avanzadas');
             actualizarInputs();
         }
 
-        // --- FUNCIÓN CORREGIDA PARA CARGAR ESPECIALIDADES ---
-        function cargarEspecialidades() {
-            var catId = document.getElementById('categoriaSelect').value;
-            var espSelect = document.getElementById('especialidadSelect');
-            
-            // Limpiar y mostrar "Cargando..."
+        function restaurarOpcion(selectId, value) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            const key = selectId + '_' + value;
+            const texto = window.textosOriginales[key] || value;
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = texto;
+            let added = false;
+            for (let i = 0; i < select.options.length; i++) {
+                if (parseInt(select.options[i].value) > parseInt(value)) {
+                    select.add(option, select.options[i]);
+                    added = true;
+                    break;
+                }
+            }
+            if (!added) select.add(option);
+        }
+
+        // Guardar textos originales de los selects de clases al cargar
+        window.addEventListener('load', function() {
+            ['regularSelect', 'avanzadaSelect'].forEach(selId => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                for (let i = 0; i < sel.options.length; i++) {
+                    const opt = sel.options[i];
+                    if (opt.value) window.textosOriginales[selId + '_' + opt.value] = opt.textContent;
+                }
+            });
+        });
+
+        // -------------------------------------------------
+        // FUNCIONES PARA ESPECIALIDADES (PESTAÑAS)
+        // -------------------------------------------------
+
+        // --- Pestaña "Por categoría" ---
+        function cargarEspecialidadesPorCategoria() {
+            const catId = document.getElementById('categoriaSelect').value;
+            const espSelect = document.getElementById('especialidadSelect');
             espSelect.innerHTML = '<option value="">Cargando...</option>';
             espSelect.disabled = true;
-            document.getElementById('btnAgregar').disabled = true;
+            document.getElementById('btnAgregarCategoria').disabled = true;
 
             if (!catId) {
                 espSelect.innerHTML = '<option value="">2. Seleccionar especialidad</option>';
                 return;
             }
 
-            var url = 'get_especialidades.php?categoria=' + catId;
-            console.log('Consultando:', url);
+            const excluir = especialidadesYaTiene.concat(especialidadesAgregadas);
+            const url = 'get_especialidades.php?categoria=' + catId + '&excluir=' + encodeURIComponent(JSON.stringify(excluir));
 
             fetch(url)
-                .then(function(response) {
-                    if (!response.ok) {
-                        throw new Error('HTTP ' + response.status);
-                    }
-                    return response.json();
-                })
-                .then(function(data) {
-                    console.log('Especialidades recibidas:', data);
+                .then(resp => resp.json())
+                .then(data => {
                     espSelect.innerHTML = '<option value="">2. Seleccionar especialidad</option>';
-                    
                     if (data.length === 0) {
                         espSelect.innerHTML += '<option value="" disabled>No hay especialidades disponibles</option>';
                     } else {
-                        data.forEach(function(e) {
-                            var option = document.createElement('option');
+                        data.forEach(e => {
+                            const option = document.createElement('option');
                             option.value = e.id;
                             option.textContent = e.nombre_especialidad;
                             espSelect.appendChild(option);
@@ -612,93 +708,156 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                     }
                     espSelect.disabled = false;
                 })
-                .catch(function(error) {
-                    console.error('Error al obtener especialidades:', error);
+                .catch(err => {
+                    console.error(err);
                     espSelect.innerHTML = '<option value="">Error al cargar</option>';
-                    alert('No se pudieron cargar las especialidades. Revisa la consola (F12).');
                 });
         }
 
-        function habilitarAgregar() {
-            document.getElementById('btnAgregar').disabled = !document.getElementById('especialidadSelect').value;
+        function habilitarAgregarCategoria() {
+            document.getElementById('btnAgregarCategoria').disabled = !document.getElementById('especialidadSelect').value;
         }
 
-        function agregarEspecialidad() {
-            var espSelect = document.getElementById('especialidadSelect');
-            var id = espSelect.value;
-            var nombre = espSelect.options[espSelect.selectedIndex].text;
-            var catNombre = document.getElementById('categoriaSelect').options[document.getElementById('categoriaSelect').selectedIndex].text;
+        function agregarEspecialidadDesdeCategoria() {
+            const espSelect = document.getElementById('especialidadSelect');
+            const id = espSelect.value;
+            const nombre = espSelect.options[espSelect.selectedIndex].text;
+            const catNombre = document.getElementById('categoriaSelect').options[document.getElementById('categoriaSelect').selectedIndex].text;
             if (!id) return;
-            if (especialidadesAgregadas.includes(id)) { alert('Esta especialidad ya está en la lista.'); return; }
+            if (especialidadesAgregadas.includes(id)) { alert('Esta especialidad ya fue agregada.'); return; }
+
+            agregarEspecialidad(id, nombre, catNombre);
+            espSelect.remove(espSelect.selectedIndex);
+            espSelect.value = '';
+            document.getElementById('btnAgregarCategoria').disabled = true;
+        }
+
+        // --- Pestaña "Buscar por nombre" ---
+        function buscarEspecialidadesConDebounce() {
+            clearTimeout(timeoutBusqueda);
+            timeoutBusqueda = setTimeout(buscarEspecialidades, 300);
+        }
+
+        function buscarEspecialidades() {
+            const q = document.getElementById('buscarEspecialidadInput').value.trim();
+            const contenedor = document.getElementById('resultadosBusqueda');
+            
+            if (q.length < 2) {
+                contenedor.innerHTML = '<p class="text-muted text-center">Escribe al menos 2 letras para buscar.</p>';
+                return;
+            }
+
+            contenedor.innerHTML = '<p class="text-center"><div class="spinner-border spinner-border-sm"></div> Buscando...</p>';
+
+            const excluir = especialidadesYaTiene.concat(especialidadesAgregadas);
+            const url = 'get_especialidades.php?q=' + encodeURIComponent(q) + '&excluir=' + encodeURIComponent(JSON.stringify(excluir));
+
+            fetch(url)
+                .then(resp => resp.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        contenedor.innerHTML = '<p class="text-muted text-center">No se encontraron especialidades.</p>';
+                    } else {
+                        let html = '';
+                        data.forEach(e => {
+                            html += `
+                                <div class="resultado-item">
+                                    <span>${e.nombre_especialidad} <small class="text-muted">(${e.nombre_categoria})</small></span>
+                                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill" onclick="agregarEspecialidadDesdeBusqueda('${e.id}', '${e.nombre_especialidad}', '${e.nombre_categoria}', this)">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                </div>`;
+                        });
+                        contenedor.innerHTML = html;
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    contenedor.innerHTML = '<p class="text-danger text-center">Error al buscar especialidades.</p>';
+                });
+        }
+
+        function agregarEspecialidadDesdeBusqueda(id, nombre, categoria, boton) {
+            if (especialidadesAgregadas.includes(id)) { alert('Esta especialidad ya fue agregada.'); return; }
+            agregarEspecialidad(id, nombre, categoria);
+            // Eliminar visualmente el elemento de la lista de resultados
+            boton.closest('.resultado-item').remove();
+        }
+
+        // --- Función común para agregar al carrito ---
+        function agregarEspecialidad(id, nombre, categoria) {
             especialidadesAgregadas.push(id);
+            window.nombresEspecialidades = window.nombresEspecialidades || {};
+            window.categoriasEspecialidades = window.categoriasEspecialidades || {};
+            window.nombresEspecialidades[id] = nombre;
+            window.categoriasEspecialidades[id] = categoria;
             actualizarTabla('Especialidades');
             actualizarInputs();
-            espSelect.value = '';
-            document.getElementById('btnAgregar').disabled = true;
-            cargarEspecialidades();
         }
 
         function quitarEspecialidad(id) {
             especialidadesAgregadas = especialidadesAgregadas.filter(e => e !== id);
             actualizarTabla('Especialidades');
             actualizarInputs();
-            cargarEspecialidades();
+            // Refrescar listas de ambas pestañas
+            cargarEspecialidadesPorCategoria();
+            buscarEspecialidades();
         }
 
-        // --- Actualización visual de tablas ---
+        // --- Actualizar tabla visual del carrito ---
         function actualizarTabla(tipo) {
-            var tbody, filaVacia, lista;
-            if (tipo === 'Regulares') {
-                tbody = document.getElementById('tbodyRegulares');
-                filaVacia = document.getElementById('filaVaciaRegular');
-                lista = regularesAgregadas;
-            } else if (tipo === 'Avanzadas') {
-                tbody = document.getElementById('tbodyAvanzadas');
-                filaVacia = document.getElementById('filaVaciaAvanzada');
-                lista = avanzadasAgregadas;
-            } else if (tipo === 'Especialidades') {
-                tbody = document.getElementById('tbodyEspecialidades');
-                filaVacia = document.getElementById('filaVaciaEsp');
-                lista = especialidadesAgregadas;
-            }
+            if (tipo === 'Especialidades') {
+                const tbody = document.getElementById('tbodyEspecialidades');
+                const filaVacia = document.getElementById('filaVaciaEsp');
+                const lista = especialidadesAgregadas;
 
-            tbody.innerHTML = '';
-            if (lista.length === 0) {
-                tbody.innerHTML = `<tr id="${filaVacia.id}"><td colspan="3" class="text-muted text-center">No se han añadido elementos</td></tr>`;
-            } else {
-                lista.forEach(id => {
-                    var nombre = '';
-                    if (tipo === 'Regulares') {
-                        var sel = document.getElementById('regularSelect');
-                        if (sel) {
-                            var opt = sel.querySelector('option[value="'+id+'"]');
-                            nombre = opt ? opt.text : id;
-                        }
-                        tbody.innerHTML += `<tr><td>${nombre}</td><td><button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="quitarRegular('${id}')"><i class="bi bi-trash"></i></button></td></tr>`;
-                    } else if (tipo === 'Avanzadas') {
-                        var selA = document.getElementById('avanzadaSelect');
-                        if (selA) {
-                            var optA = selA.querySelector('option[value="'+id+'"]');
-                            nombre = optA ? optA.text : id;
-                        }
-                        tbody.innerHTML += `<tr><td>${nombre}</td><td><button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="quitarAvanzada('${id}')"><i class="bi bi-trash"></i></button></td></tr>`;
-                    } else if (tipo === 'Especialidades') {
-                        var selE = document.getElementById('especialidadSelect');
-                        if (selE) {
-                            var optE = selE.querySelector('option[value="'+id+'"]');
-                            nombre = optE ? optE.text : id;
-                        }
-                        var cat = document.getElementById('categoriaSelect').options[document.getElementById('categoriaSelect').selectedIndex].text;
+                tbody.innerHTML = '';
+                if (lista.length === 0) {
+                    tbody.innerHTML = `<tr id="${filaVacia.id}"><td colspan="3" class="text-muted text-center">No hay especialidades agregadas</td></tr>`;
+                } else {
+                    lista.forEach(id => {
+                        const nombre = window.nombresEspecialidades[id] || id;
+                        const cat = window.categoriasEspecialidades[id] || '';
                         tbody.innerHTML += `<tr><td>${nombre}</td><td>${cat}</td><td><button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="quitarEspecialidad('${id}')"><i class="bi bi-trash"></i></button></td></tr>`;
-                    }
-                });
+                    });
+                }
+            } else if (tipo === 'Regulares') {
+                const tbody = document.getElementById('tbodyRegulares');
+                const filaVacia = document.getElementById('filaVaciaRegular');
+                const lista = regularesAgregadas;
+                tbody.innerHTML = '';
+                if (lista.length === 0) {
+                    tbody.innerHTML = `<tr id="${filaVacia.id}"><td colspan="2" class="text-muted text-center">No se han añadido clases regulares</td></tr>`;
+                } else {
+                    lista.forEach(id => {
+                        const nombre = (window.textosOriginales && window.textosOriginales['regularSelect_' + id]) || id;
+                        tbody.innerHTML += `<tr><td>${nombre}</td><td><button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="quitarRegular('${id}')"><i class="bi bi-trash"></i></button></td></tr>`;
+                    });
+                }
+            } else if (tipo === 'Avanzadas') {
+                const tbody = document.getElementById('tbodyAvanzadas');
+                const filaVacia = document.getElementById('filaVaciaAvanzada');
+                const lista = avanzadasAgregadas;
+                tbody.innerHTML = '';
+                if (lista.length === 0) {
+                    tbody.innerHTML = `<tr id="${filaVacia.id}"><td colspan="2" class="text-muted text-center">No se han añadido clases avanzadas</td></tr>`;
+                } else {
+                    lista.forEach(id => {
+                        const nombre = (window.textosOriginales && window.textosOriginales['avanzadaSelect_' + id]) || id;
+                        tbody.innerHTML += `<tr><td>${nombre}</td><td><button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="quitarAvanzada('${id}')"><i class="bi bi-trash"></i></button></td></tr>`;
+                    });
+                }
             }
         }
 
         function actualizarInputs() {
-            document.getElementById('regularInput').value = regularesAgregadas.join(',');
-            document.getElementById('avanzadaInput').value = avanzadasAgregadas.join(',');
             document.getElementById('especialidadesInput').value = especialidadesAgregadas.join(',');
+            if (document.getElementById('regularInput')) {
+                document.getElementById('regularInput').value = regularesAgregadas.join(',');
+            }
+            if (document.getElementById('avanzadaInput')) {
+                document.getElementById('avanzadaInput').value = avanzadasAgregadas.join(',');
+            }
         }
     </script>
     <script src="assets/js/bootstrap.bundle.min.js"></script>

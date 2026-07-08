@@ -198,7 +198,7 @@ $unidades = $conn->query("SELECT nombre FROM unidades ORDER BY genero, edad_min"
                 </div>
                 <div class="col-md-5" id="divBusquedaTexto">
                     <label class="form-label fw-semibold small text-secondary">BÚSQUEDA</label>
-                    <input type="text" id="inputBusqueda" class="form-control" placeholder="Escribe para buscar..." onkeyup="buscarConRetraso()">
+                    <input type="text" id="inputBusqueda" class="form-control" placeholder="Escribe para buscar..." oninput="buscarConRetraso()">
                 </div>
                 <div class="col-md-5" id="divBusquedaUnidad" style="display:none;">
                     <label class="form-label fw-semibold small text-secondary">UNIDAD</label>
@@ -260,7 +260,7 @@ $unidades = $conn->query("SELECT nombre FROM unidades ORDER BY genero, edad_min"
 
         function buscarConRetraso() {
             clearTimeout(timeoutId);
-            timeoutId = setTimeout(buscarInmediato, 1500);
+            timeoutId = setTimeout(buscarInmediato, 300); // ¡Búsqueda instantánea!
         }
 
         function buscarInmediato() {
@@ -314,4 +314,3 @@ $unidades = $conn->query("SELECT nombre FROM unidades ORDER BY genero, edad_min"
     <script src="assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
-
