@@ -12,7 +12,7 @@ $logros_anio = $conn->query("SELECT COUNT(*) FROM logros_especialidad WHERE anio
 // Próximos cumpleaños
 $cumpleanios = $conn->query("
     SELECT nombre, apellido, fecha_nacimiento,
-          TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) - (DATE_FORMAT(CURDATE(), '%m%d') < DATE_FORMAT(fecha_nacimiento, '%m%d')) AS edad ,
+           TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE()) + 1 AS edad,
            DATE_FORMAT(fecha_nacimiento, '%d/%m') AS fecha
     FROM usuarios
     WHERE DATE_FORMAT(fecha_nacimiento, '%m-%d') BETWEEN DATE_FORMAT(CURDATE(), '%m-%d') AND DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 7 DAY), '%m-%d')
@@ -123,10 +123,24 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
             padding: 6px 14px;
             border-radius: 10px;
             transition: var(--transition);
+            text-decoration: none;
         }
         .topbar .user-area .btn-logout:hover {
             background: rgba(239, 68, 68, 0.2);
             border-color: #ef4444;
+        }
+
+        /* Botón cambiar contraseña */
+        .btn-cambiar-pass {
+            color: rgba(255,255,255,0.7);
+            font-size: 1.1rem;
+            transition: var(--transition);
+            text-decoration: none;
+            margin-left: 5px;
+        }
+        .btn-cambiar-pass:hover {
+            color: white;
+            transform: scale(1.1);
         }
 
         /* Contenido Principal */
@@ -189,19 +203,80 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
         }
         .ranking-item:hover { background: #f1f5f9; }
 
-        
+        /* ========== MODAL CAMBIAR CONTRASEÑA MEJORADO ========== */
+        .modal-password .modal-content {
+            border-radius: 24px;
+            border: none;
+            box-shadow: 0 25px 60px rgba(15, 23, 42, 0.25);
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(16px);
+        }
+        .modal-password .modal-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: white;
+            border-radius: 24px 24px 0 0;
+            padding: 24px 28px 20px;
+            border-bottom: none;
+        }
+        .modal-password .modal-header .btn-close { filter: brightness(0) invert(1); opacity: 0.8; }
+        .modal-password .modal-header .btn-close:hover { opacity: 1; }
+        .modal-password .modal-body { padding: 28px 28px 10px; }
+        .modal-password .modal-footer {
+            border-top: none;
+            padding: 20px 28px 28px;
+            justify-content: space-between;
+        }
+        .modal-password .form-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .modal-password .form-control {
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            padding: 12px 15px;
+            font-weight: 500;
+            background: rgba(255,255,255,0.8);
+            transition: var(--transition);
+        }
+        .modal-password .form-control:focus {
+            border-color: var(--accent-club);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+            background: white;
+        }
+        .modal-password .input-group-text {
+            background: rgba(255,255,255,0.8);
+            border: 1px solid #e2e8f0;
+            border-left: none;
+            border-radius: 0 14px 14px 0;
+            cursor: pointer;
+            transition: var(--transition);
+            color: #64748b;
+        }
+        .modal-password .input-group-text:hover {
+            background: #f1f5f9;
+            color: var(--primary-club);
+        }
+        .modal-password .btn-guardar-pass {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            color: white;
+            border: none;
+            font-weight: 700;
+            padding: 12px 32px;
+            border-radius: 14px;
+            transition: var(--transition);
+            box-shadow: 0 8px 20px -8px rgba(30, 64, 175, 0.3);
+        }
+        .modal-password .btn-guardar-pass:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px -6px rgba(30, 64, 175, 0.4);
+        }
+
         @media (max-width: 768px) {
-        .table-responsive { overflow-x: auto; }
-        .card-table { padding: 15px; }
-        .stat-card { margin-bottom: 10px; }
-        .quick-action { padding: 15px 10px; }
-        .quick-action .action-icon { font-size: 1.5rem; }
-        .quick-action h5 { font-size: 0.75rem; }
-        .topbar { flex-direction: column; gap: 10px; }
-        .topbar h2 { font-size: 1.2rem; }
-        .main-content { margin-left: 0 !important; padding: 20px; }
-    }
-</style>
+            .main-content { padding: 20px; }
+        }
+    </style>
 </head>
 <body>
 
@@ -230,6 +305,9 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
                 <strong><?= htmlspecialchars($_SESSION['nombre']) ?></strong>
                 <small class="d-block text-white-50"><?= ucfirst($_SESSION['rol']) ?></small>
             </div>
+            <a href="#" class="btn-cambiar-pass" onclick="abrirModalPassword()" title="Cambiar contraseña">
+                <i class="bi bi-key-fill"></i>
+            </a>
             <a href="logout.php" class="btn-logout">
                 <i class="bi bi-box-arrow-right"></i> Salir
             </a>
@@ -442,7 +520,7 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
                                 <tr>
                                     <td><strong class="text-dark"><?= htmlspecialchars($c['nombre'] . ' ' . $c['apellido']) ?></strong></td>
                                     <td class="text-secondary fw-semibold"><i class="bi bi-calendar-event me-1"></i> <?= $c['fecha'] ?></td>
-                                    <td><span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 rounded-pill fw-bold">+<?= $c['edad'] + 1 ?> años</span></td>
+                                    <td><span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 rounded-pill fw-bold">+<?= $c['edad'] ?> años</span></td>
                                 </tr>
                             <?php endwhile; ?>
                         </tbody>
@@ -488,11 +566,118 @@ $foto_usuario = $conn->query("SELECT foto FROM usuarios WHERE id = {$_SESSION['u
         </div>
     </div>
 
-    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <!-- Modal para Cambiar Contraseña MEJORADO -->
+    <div class="modal fade modal-password" id="modalCambiarPassword" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-shield-lock-fill me-2"></i>Cambiar Contraseña</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña actual</label>
+                        <div class="input-group">
+                            <input type="password" id="passwordActual" class="form-control" required>
+                            <span class="input-group-text" onclick="togglePassword('passwordActual', this)">
+                                <i class="bi bi-eye-fill"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nueva contraseña</label>
+                        <div class="input-group">
+                            <input type="password" id="passwordNueva" class="form-control" required minlength="6">
+                            <span class="input-group-text" onclick="togglePassword('passwordNueva', this)">
+                                <i class="bi bi-eye-fill"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Confirmar nueva contraseña</label>
+                        <div class="input-group">
+                            <input type="password" id="passwordConfirmacion" class="form-control" required minlength="6">
+                            <span class="input-group-text" onclick="togglePassword('passwordConfirmacion', this)">
+                                <i class="bi bi-eye-fill"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-guardar-pass rounded-pill" onclick="cambiarPassword()">
+                        <i class="bi bi-check-circle me-1"></i> Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Mostrar/ocultar contraseña
+        function togglePassword(inputId, iconSpan) {
+            const input = document.getElementById(inputId);
+            const icon = iconSpan.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'bi bi-eye-slash-fill';
+            } else {
+                input.type = 'password';
+                icon.className = 'bi bi-eye-fill';
+            }
+        }
+
+        let modalPassword = null;
+
+        function abrirModalPassword() {
+            if (!modalPassword) {
+                modalPassword = new bootstrap.Modal(document.getElementById('modalCambiarPassword'));
+            }
+            document.getElementById('passwordActual').value = '';
+            document.getElementById('passwordNueva').value = '';
+            document.getElementById('passwordConfirmacion').value = '';
+            modalPassword.show();
+        }
+
+        function cambiarPassword() {
+            const actual = document.getElementById('passwordActual').value;
+            const nueva = document.getElementById('passwordNueva').value;
+            const confirmacion = document.getElementById('passwordConfirmacion').value;
+
+            if (!actual || !nueva || !confirmacion) {
+                alert('Todos los campos son obligatorios');
+                return;
+            }
+
+            if (nueva.length < 6) {
+                alert('La nueva contraseña debe tener al menos 6 caracteres');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('password_actual', actual);
+            formData.append('password_nueva', nueva);
+            formData.append('password_confirmacion', confirmacion);
+
+            fetch('cambiar_password.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    modalPassword.hide();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error de conexión');
+            });
+        }
+    </script>
 </body>
 </html>
-
-
-

@@ -13,20 +13,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
     $miembro_id = intval($_POST['miembro_id']);
     $tipo_miembro = $_POST['tipo_miembro'] ?? 'conquistador';
 
-    // --- Clases regulares (conquistador: un solo checkbox, líder: array) ---
     if ($tipo_miembro === 'conquistador') {
         $completo_regular = isset($_POST['completo_regular']);
         $clase_regular_id = $_POST['clase_regular_id'] ?? null;
         if ($completo_regular && $clase_regular_id) {
             $conn->query("INSERT IGNORE INTO logros_clase_regular (miembro_id, clase_regular_id, anio) VALUES ($miembro_id, $clase_regular_id, YEAR(CURDATE()))");
         }
-        // Avanzada (conquistador, un solo checkbox)
         $completo_avanzada = isset($_POST['completo_avanzada']);
         $clase_avanzada_id = $_POST['clase_avanzada_id'] ?? null;
         if ($completo_avanzada && $clase_avanzada_id) {
             $conn->query("INSERT IGNORE INTO logros_clase_avanzada (miembro_id, clase_avanzada_id, anio) VALUES ($miembro_id, $clase_avanzada_id, YEAR(CURDATE()))");
         }
-    } else { // líder
+    } else {
         $regular_ids = $_POST['regular_ids'] ?? '';
         $avanzada_ids = $_POST['avanzada_ids'] ?? '';
         $regulares = !empty($regular_ids) ? explode(',', $regular_ids) : [];
@@ -60,7 +58,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
         }
     }
 
-    // Especialidades (común)
     $especialidades_input = $_POST['especialidades'] ?? '';
     $especialidades = !empty($especialidades_input) ? explode(',', $especialidades_input) : [];
     foreach ($especialidades as $eid) {
@@ -342,7 +339,6 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                             <input type="hidden" name="tipo_miembro" value="<?= $tipo ?>">
 
                             <?php if ($tipo === 'conquistador'): ?>
-                                <!-- Conquistador: checkboxes simples -->
                                 <input type="hidden" name="clase_regular_id" value="<?= $miembro_info['clase_regular_id'] ?>">
                                 <input type="hidden" name="clase_avanzada_id" value="<?= $miembro_info['clase_avanzada_id'] ?>">
                                 <div class="row mb-4">
@@ -366,7 +362,6 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                     <?php endif; ?>
                                 </div>
                             <?php else: ?>
-                                <!-- Líder: carritos de clases regulares y avanzadas (solo nuevas) -->
                                 <div class="cart-card">
                                     <h5><i class="bi bi-book-fill me-2"></i>Clases Regulares</h5>
                                     <div class="row g-2 mb-3">
@@ -376,7 +371,7 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                                 <?php
                                                 $clases->data_seek(0);
                                                 while ($c = $clases->fetch_assoc()):
-                                                    if (in_array($c['id'], $regulares_existentes)) continue; // excluye las que ya tiene
+                                                    if (in_array($c['id'], $regulares_existentes)) continue;
                                                 ?>
                                                     <option value="<?= $c['id'] ?>"><?= $c['nombre'] ?></option>
                                                 <?php endwhile; ?>
@@ -406,7 +401,7 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                                 <?php
                                                 $avanzadas->data_seek(0);
                                                 while ($a = $avanzadas->fetch_assoc()):
-                                                    if (in_array($a['id'], $avanzadas_existentes)) continue; // excluye las que ya tiene
+                                                    if (in_array($a['id'], $avanzadas_existentes)) continue;
                                                 ?>
                                                     <option value="<?= $a['id'] ?>"><?= $a['nombre'] ?> (<?= $a['clase_base'] ?>)</option>
                                                 <?php endwhile; ?>
@@ -428,149 +423,116 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
                                 </div>
                             <?php endif; ?>
 
-                            <!-- Especialidades (común) con pestañas -->
-                            <div class="cart-card">
-                                <h5><i class="bi bi-star-fill text-warning me-2"></i>Especialidades</h5>
-                                
-                                <!-- Pestañas -->
-                                <ul class="nav nav-tabs mb-3" id="tabEspecialidades" role="tablist">
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="buscar-tab" data-bs-toggle="tab" data-bs-target="#buscar" type="button" role="tab" aria-controls="buscar" aria-selected="true">
-                                            <i class="bi bi-search"></i> Buscar por nombre
-                                        </button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="categoria-tab" data-bs-toggle="tab" data-bs-target="#categoria" type="button" role="tab" aria-controls="categoria" aria-selected="false">
-                                            <i class="bi bi-folder"></i> Por categoría
-                                        </button>
-                                    </li>
-                                </ul>
-                                
-                                <!-- Contenido de pestañas -->
-                                <div class="tab-content" id="tabContentEspecialidades">
-                                    <!-- Pestaña Buscar -->
-                                    <div class="tab-pane fade show active" id="buscar" role="tabpanel" aria-labelledby="buscar-tab">
-                                        <div class="input-group mb-2">
-                                            <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                            <input type="text" id="buscarEspecialidadInput" class="form-control" placeholder="Escribe para buscar especialidad..." oninput="buscarEspecialidadesConDebounce()">
-                                        </div>
-                                        <div class="resultado-busqueda" id="resultadosBusqueda">
-                                            <p class="text-muted text-center">Escribe algo para buscar especialidades.</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <!-- Pestaña Categoría -->
-                                    <div class="tab-pane fade" id="categoria" role="tabpanel" aria-labelledby="categoria-tab">
-                                        <div class="row g-2 mb-3">
-                                            <div class="col-md-5">
-                                                <select id="categoriaSelect" class="form-select" onchange="cargarEspecialidadesPorCategoria()">
-                                                    <option value="">1. Seleccionar categoría</option>
-                                                    <?php $categorias->data_seek(0); while ($cat = $categorias->fetch_assoc()): ?>
-                                                        <option value="<?= $cat['id'] ?>"><?= $cat['nombre_categoria'] ?></option>
-                                                    <?php endwhile; ?>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-5">
-                                                <select id="especialidadSelect" class="form-select" disabled onchange="habilitarAgregarCategoria()">
-                                                    <option value="">2. Seleccionar especialidad</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-2">
-                                                <button type="button" id="btnAgregarCategoria" class="btn btn-success w-100 rounded-pill" disabled onclick="agregarEspecialidadDesdeCategoria()">
-                                                    <i class="bi bi-plus-lg"></i> Agregar
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Carrito común -->
-                                <hr>
-                                <h6 class="fw-bold">Carrito de especialidades</h6>
-                                <table class="table table-sm table-borderless" id="tablaEspecialidades">
-                                    <thead><tr><th>Especialidad</th><th>Categoría</th><th></th></tr></thead>
-                                    <tbody id="tbodyEspecialidades">
-                                        <tr id="filaVaciaEsp"><td colspan="3" class="text-muted text-center">No hay especialidades agregadas</td></tr>
-                                    </tbody>
-                                </table>
-                                <input type="hidden" name="especialidades" id="especialidadesInput">
-                            </div>
-
-                            <!-- BOTÓN GUARDAR -->
-                            <button type="submit" name="guardar" class="btn btn-guardar w-100 mt-3">
-                                <i class="bi bi-save me-2"></i> Guardar Todos los Logros
-                            </button>
-
+                            <!-- Especialidades con pestañas -->
                             <!-- Maestrías -->
-                            <div class="cart-card">
-                                <h5><i class="bi bi-award-fill text-warning me-2"></i>Progreso de Maestrías</h5>
-                                <?php
-                                $maestrias = $conn->query("SELECT * FROM maestrias ORDER BY id");
-                                $alguna_maestria = false;
-                                while ($maestria = $maestrias->fetch_assoc()) {
-                                    $requisitos = $conn->query("
-                                        SELECT mr.*, c.nombre_categoria
-                                        FROM maestria_requisitos mr
-                                        LEFT JOIN categorias_especialidades c ON mr.categoria_id = c.id
-                                        WHERE mr.maestria_id = {$maestria['id']}
-                                    ");
-                                    if ($requisitos->num_rows === 0) continue;
-                                    $cumplido = true; $detalle = []; $total_necesario = 0; $total_actual = 0;
-                                    while ($req = $requisitos->fetch_assoc()) {
-                                        $necesarias = $req['cantidad_minima'];
-                                        if (!empty($req['categoria_id']) && empty($req['especialidad_id'])) {
-                                            $count = $conn->query("
-                                                SELECT COUNT(*) as total 
-                                                FROM logros_especialidad le 
-                                                JOIN especialidades e ON le.especialidad_id = e.id 
-                                                WHERE le.miembro_id = $miembro_id AND e.categoria_id = {$req['categoria_id']}
-                                            ")->fetch_assoc()['total'];
-                                            $cat_nombre = $req['nombre_categoria'] ?? 'Cat ' . $req['categoria_id'];
-                                            $detalle[] = "{$cat_nombre}: {$count}/{$necesarias}";
-                                            $total_necesario += $necesarias;
-                                            $total_actual += min($count, $necesarias);
-                                            if ($count < $necesarias) $cumplido = false;
-                                        } elseif (!empty($req['especialidad_id'])) {
-                                            $tiene = $conn->query("
-                                                SELECT COUNT(*) as total 
-                                                FROM logros_especialidad 
-                                                WHERE miembro_id = $miembro_id AND especialidad_id = {$req['especialidad_id']}
-                                            ")->fetch_assoc()['total'];
-                                            $esp = $conn->query("SELECT nombre_especialidad FROM especialidades WHERE id = {$req['especialidad_id']}")->fetch_assoc();
-                                            $esp_nombre = $esp['nombre_especialidad'] ?? 'Esp ' . $req['especialidad_id'];
-                                            $detalle[] = "{$esp_nombre}: {$tiene}/{$necesarias}";
-                                            $total_necesario += $necesarias;
-                                            $total_actual += min($tiene, $necesarias);
-                                            if ($tiene < $necesarias) $cumplido = false;
-                                        }
-                                    }
-                                    if ($total_necesario > 0) {
-                                        $alguna_maestria = true;
-                                        $porcentaje = round(($total_actual / $total_necesario) * 100);
-                                        $bg_color = $cumplido ? 'success' : ($porcentaje >= 50 ? 'warning' : 'secondary');
-                                ?>
-                                        <div class="maestria-item">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <strong><?= htmlspecialchars($maestria['nombre_maestria']) ?></strong>
-                                                <?php if ($cumplido): ?>
-                                                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> ¡Completada!</span>
-                                                <?php else: ?>
-                                                    <span class="badge bg-<?= $bg_color ?>"><?= $porcentaje ?>%</span>
-                                                <?php endif; ?>
-                                            </div>
-                                            <div class="progress mt-2" style="height: 6px;">
-                                                <div class="progress-bar bg-<?= $bg_color ?>" style="width: <?= $porcentaje ?>%"></div>
-                                            </div>
-                                            <small class="text-muted mt-1 d-block"><?= implode(' | ', $detalle) ?></small>
-                                        </div>
-                                <?php }
-                                }
-                                if (!$alguna_maestria) {
-                                    echo '<p class="text-muted">No hay maestrías configuradas o el miembro no tiene especialidades.</p>';
-                                }
-                                ?>
-                            </div>
+<div class="cart-card">
+    <h5><i class="bi bi-award-fill text-warning me-2"></i>Progreso de Maestrías</h5>
+    <?php
+    $maestrias = $conn->query("SELECT * FROM maestrias ORDER BY id");
+    $alguna_maestria = false;
+    while ($maestria = $maestrias->fetch_assoc()) {
+        $requisitos = $conn->query("
+            SELECT mr.*, c.nombre_categoria
+            FROM maestria_requisitos mr
+            LEFT JOIN categorias_especialidades c ON mr.categoria_id = c.id
+            WHERE mr.maestria_id = {$maestria['id']}
+        ");
+        if ($requisitos->num_rows === 0) continue;
 
+        $cumplido = true; $detalle_items = []; $total_necesario = 0; $total_actual = 0;
+        $maestria_obj = $maestria['objetivo'] ?? null;
+
+        if (!is_null($maestria_obj) && $maestria_obj > 0) {
+            // Modo lista de opciones
+            $total_necesario = $maestria_obj;
+            $total_actual = 0;
+            $reqs_lista = $conn->query("SELECT especialidad_id FROM maestria_requisitos WHERE maestria_id = {$maestria['id']} AND especialidad_id IS NOT NULL");
+            while ($r = $reqs_lista->fetch_assoc()) {
+                $esp = $conn->query("SELECT nombre_especialidad FROM especialidades WHERE id = {$r['especialidad_id']}")->fetch_assoc();
+                $esp_nombre = $esp['nombre_especialidad'] ?? 'Esp ' . $r['especialidad_id'];
+                $tiene = $conn->query("SELECT COUNT(*) as total FROM logros_especialidad WHERE miembro_id = $miembro_id AND especialidad_id = {$r['especialidad_id']}")->fetch_assoc()['total'];
+                $completado = $tiene > 0;
+                $total_actual += $completado ? 1 : 0;
+                $detalle_items[] = [
+                    'texto' => $esp_nombre,
+                    'completado' => $completado
+                ];
+            }
+            $cumplido = ($total_actual >= $total_necesario);
+        } else {
+            // Lógica original
+            while ($req = $requisitos->fetch_assoc()) {
+                $necesarias = $req['cantidad_minima'];
+                if (!empty($req['categoria_id']) && empty($req['especialidad_id'])) {
+                    $count = $conn->query("
+                        SELECT COUNT(*) as total 
+                        FROM logros_especialidad le 
+                        JOIN especialidades e ON le.especialidad_id = e.id 
+                        WHERE le.miembro_id = $miembro_id AND e.categoria_id = {$req['categoria_id']}
+                    ")->fetch_assoc()['total'];
+                    $cat_nombre = $req['nombre_categoria'] ?? 'Cat ' . $req['categoria_id'];
+                    $detalle_items[] = [
+                        'texto' => $cat_nombre . ": {$count}/{$necesarias}",
+                        'completado' => $count >= $necesarias
+                    ];
+                    $total_necesario += $necesarias;
+                    $total_actual += min($count, $necesarias);
+                    if ($count < $necesarias) $cumplido = false;
+                } elseif (!empty($req['especialidad_id'])) {
+                    $tiene = $conn->query("
+                        SELECT COUNT(*) as total 
+                        FROM logros_especialidad 
+                        WHERE miembro_id = $miembro_id AND especialidad_id = {$req['especialidad_id']}
+                    ")->fetch_assoc()['total'];
+                    $esp = $conn->query("SELECT nombre_especialidad FROM especialidades WHERE id = {$req['especialidad_id']}")->fetch_assoc();
+                    $esp_nombre = $esp['nombre_especialidad'] ?? 'Esp ' . $req['especialidad_id'];
+                    $detalle_items[] = [
+                        'texto' => $esp_nombre . ": {$tiene}/{$necesarias}",
+                        'completado' => $tiene >= $necesarias
+                    ];
+                    $total_necesario += $necesarias;
+                    $total_actual += min($tiene, $necesarias);
+                    if ($tiene < $necesarias) $cumplido = false;
+                }
+            }
+        }
+
+        if ($total_necesario > 0) {
+            $alguna_maestria = true;
+            $porcentaje = round(($total_actual / $total_necesario) * 100);
+            $bg_color = $cumplido ? 'success' : ($porcentaje >= 50 ? 'warning' : 'secondary');
+            $maestria_id_html = 'maestria_' . $maestria['id'];
+    ?>
+            <div class="maestria-item">
+                <div class="d-flex justify-content-between align-items-center">
+                    <strong><?= htmlspecialchars($maestria['nombre_maestria']) ?></strong>
+                    <div>
+                        <span class="badge bg-<?= $bg_color ?> me-2"><?= $porcentaje ?>%</span>
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#<?= $maestria_id_html ?>" aria-expanded="false">
+                            <i class="bi bi-eye"></i> Ver detalle
+                        </button>
+                    </div>
+                </div>
+                <div class="progress mt-2" style="height: 6px;">
+                    <div class="progress-bar bg-<?= $bg_color ?>" style="width: <?= $porcentaje ?>%"></div>
+                </div>
+                <div class="collapse mt-2" id="<?= $maestria_id_html ?>">
+                    <div class="p-2 bg-light rounded-3">
+                        <?php foreach ($detalle_items as $item): ?>
+                            <span class="badge me-1 mb-1 <?= $item['completado'] ? 'bg-success' : 'bg-danger' ?>">
+                                <?= $item['texto'] ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+    <?php }
+    }
+    if (!$alguna_maestria) {
+        echo '<p class="text-muted">No hay maestrías configuradas o el miembro no tiene especialidades.</p>';
+    }
+    ?>
+</div>
                         </form>
                     </div>
                 </div>
@@ -579,20 +541,12 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
     </div>
 
     <script>
-        // Arrays globales
         var especialidadesYaTiene = <?= json_encode($especialidades_ya_tiene) ?>;
         var especialidadesAgregadas = [];
-        var timeoutBusqueda = null;
-        
-        // Textos originales de los selects (para restaurar después)
-        window.textosOriginales = {};
-        
-        // -------------------------------------------------
-        // FUNCIONES PARA CLASES REGULARES Y AVANZADAS (LÍDERES)
-        // -------------------------------------------------
         var regularesAgregadas = [];
         var avanzadasAgregadas = [];
-        
+        var timeoutBusqueda = null;
+
         window.addEventListener('DOMContentLoaded', function() {
             actualizarTabla('Regulares');
             actualizarTabla('Avanzadas');
@@ -660,8 +614,8 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
             if (!added) select.add(option);
         }
 
-        // Guardar textos originales de los selects de clases al cargar
         window.addEventListener('load', function() {
+            window.textosOriginales = {};
             ['regularSelect', 'avanzadaSelect'].forEach(selId => {
                 const sel = document.getElementById(selId);
                 if (!sel) return;
@@ -672,11 +626,7 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
             });
         });
 
-        // -------------------------------------------------
-        // FUNCIONES PARA ESPECIALIDADES (PESTAÑAS)
-        // -------------------------------------------------
-
-        // --- Pestaña "Por categoría" ---
+        // Pestaña "Por categoría"
         function cargarEspecialidadesPorCategoria() {
             const catId = document.getElementById('categoriaSelect').value;
             const espSelect = document.getElementById('especialidadSelect');
@@ -732,7 +682,7 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
             document.getElementById('btnAgregarCategoria').disabled = true;
         }
 
-        // --- Pestaña "Buscar por nombre" ---
+        // Pestaña "Buscar por nombre"
         function buscarEspecialidadesConDebounce() {
             clearTimeout(timeoutBusqueda);
             timeoutBusqueda = setTimeout(buscarEspecialidades, 300);
@@ -780,11 +730,9 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
         function agregarEspecialidadDesdeBusqueda(id, nombre, categoria, boton) {
             if (especialidadesAgregadas.includes(id)) { alert('Esta especialidad ya fue agregada.'); return; }
             agregarEspecialidad(id, nombre, categoria);
-            // Eliminar visualmente el elemento de la lista de resultados
             boton.closest('.resultado-item').remove();
         }
 
-        // --- Función común para agregar al carrito ---
         function agregarEspecialidad(id, nombre, categoria) {
             especialidadesAgregadas.push(id);
             window.nombresEspecialidades = window.nombresEspecialidades || {};
@@ -799,18 +747,15 @@ $avanzadas = $conn->query("SELECT ca.id, ca.nombre, cr.nombre AS clase_base FROM
             especialidadesAgregadas = especialidadesAgregadas.filter(e => e !== id);
             actualizarTabla('Especialidades');
             actualizarInputs();
-            // Refrescar listas de ambas pestañas
             cargarEspecialidadesPorCategoria();
             buscarEspecialidades();
         }
 
-        // --- Actualizar tabla visual del carrito ---
         function actualizarTabla(tipo) {
             if (tipo === 'Especialidades') {
                 const tbody = document.getElementById('tbodyEspecialidades');
                 const filaVacia = document.getElementById('filaVaciaEsp');
                 const lista = especialidadesAgregadas;
-
                 tbody.innerHTML = '';
                 if (lista.length === 0) {
                     tbody.innerHTML = `<tr id="${filaVacia.id}"><td colspan="3" class="text-muted text-center">No hay especialidades agregadas</td></tr>`;
