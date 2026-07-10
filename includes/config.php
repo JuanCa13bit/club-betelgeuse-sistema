@@ -2,7 +2,7 @@
 session_start();
 $host = 'localhost';
 $user = 'root';
-$pass = '';
+$pass = 'mysql';
 $db   = 'club_betelgeuse';
 $conn = new mysqli($host, $user, $pass, $db);
 $conn->set_charset("utf8mb4");

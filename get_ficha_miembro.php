@@ -22,10 +22,34 @@ if (!$miembro) exit;
 
 $mid = $miembro['miembro_id'];
 
-$logros_clases = $conn->query("SELECT cr.nombre AS clase, lcr.anio FROM logros_clase_regular lcr JOIN clases_regulares cr ON lcr.clase_regular_id = cr.id WHERE lcr.miembro_id = $mid ORDER BY lcr.anio DESC");
-$logros_especialidades = $conn->query("SELECT e.nombre_especialidad, le.anio, cat.nombre_categoria FROM logros_especialidad le JOIN especialidades e ON le.especialidad_id = e.id JOIN categorias_especialidades cat ON e.categoria_id = cat.id WHERE le.miembro_id = $mid ORDER BY le.anio DESC");
+// Clases regulares (ordenadas por año)
+$logros_regulares = $conn->query("
+    SELECT cr.nombre AS clase, lcr.anio
+    FROM logros_clase_regular lcr
+    JOIN clases_regulares cr ON lcr.clase_regular_id = cr.id
+    WHERE lcr.miembro_id = $mid
+    ORDER BY lcr.anio DESC
+");
 
-// Maestrías
+// Clases avanzadas (ordenadas por año)
+$logros_avanzadas = $conn->query("
+    SELECT ca.nombre AS clase, lca.anio
+    FROM logros_clase_avanzada lca
+    JOIN clases_avanzadas ca ON lca.clase_avanzada_id = ca.id
+    WHERE lca.miembro_id = $mid
+    ORDER BY lca.anio DESC
+");
+
+$logros_especialidades = $conn->query("
+    SELECT e.nombre_especialidad, le.anio, cat.nombre_categoria
+    FROM logros_especialidad le
+    JOIN especialidades e ON le.especialidad_id = e.id
+    JOIN categorias_especialidades cat ON e.categoria_id = cat.id
+    WHERE le.miembro_id = $mid
+    ORDER BY le.anio DESC
+");
+
+// Maestrías (lógica corregida)
 $maestrias = $conn->query("SELECT * FROM maestrias ORDER BY id");
 $maestrias_completadas = [];
 $maestrias_progreso = [];
@@ -112,6 +136,26 @@ if ($miembro['tipo'] === 'lider') {
         color: white; font-weight: 600; padding: 6px 12px; border-radius: 20px;
         font-size: 0.85rem; display: inline-block; margin-bottom: 4px;
     }
+    /* 🖨️ Botón de impresión */
+    .btn-imprimir {
+        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        color: white;
+        border: none;
+        font-weight: 700;
+        padding: 12px 28px;
+        border-radius: 16px;
+        transition: all 0.25s;
+        box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+    }
+    .btn-imprimir:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(99, 102, 241, 0.4);
+    }
+    @media print {
+        .btn-imprimir { display: none; }
+        body { background: white; }
+        .ficha-section { box-shadow: none; border: 1px solid #ccc; }
+    }
 </style>
 
 <div class="text-center mb-4">
@@ -153,13 +197,25 @@ if ($miembro['tipo'] === 'lider') {
 
 <div class="ficha-section">
     <h5><i class="bi bi-book"></i> Clases Completadas</h5>
-    <?php if ($logros_clases->num_rows > 0): ?>
-        <div class="d-flex flex-wrap gap-1">
-            <?php while ($c = $logros_clases->fetch_assoc()): ?>
-                <?= badge_clase($c['clase']) ?>
-                <small class="text-muted ms-1">(<?= $c['anio'] ?>)</small>
-            <?php endwhile; ?>
-        </div>
+    <?php if ($logros_regulares->num_rows > 0 || $logros_avanzadas->num_rows > 0): ?>
+        <?php if ($logros_regulares->num_rows > 0): ?>
+            <h6 class="text-muted small fw-bold">📘 Regulares</h6>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                <?php while ($c = $logros_regulares->fetch_assoc()): ?>
+                    <?= badge_clase($c['clase']) ?>
+                    <small class="text-muted ms-1">(<?= $c['anio'] ?>)</small>
+                <?php endwhile; ?>
+            </div>
+        <?php endif; ?>
+        <?php if ($logros_avanzadas->num_rows > 0): ?>
+    <h6 class="text-muted small fw-bold">⭐ Avanzadas</h6>
+    <div class="d-flex flex-wrap gap-1 mb-2">
+        <?php while ($c = $logros_avanzadas->fetch_assoc()): ?>
+            <?= badge_clase($c['clase']) ?>
+            <small class="text-muted ms-1">(<?= $c['anio'] ?>)</small>
+        <?php endwhile; ?>
+    </div>
+<?php endif; ?>
     <?php else: ?>
         <p class="text-muted mb-0">Sin clases completadas.</p>
     <?php endif; ?>
@@ -210,14 +266,9 @@ if ($miembro['tipo'] === 'lider') {
     <?php endif; ?>
 </div>
 
-<div class="text-center mt-3">
-    <form action="subir_foto.php" method="post" enctype="multipart/form-data" class="row g-2 justify-content-center">
-        <input type="hidden" name="miembro_id" value="<?= $miembro['miembro_id'] ?>">
-        <div class="col-auto">
-            <input type="file" name="foto" accept="image/*" class="form-control form-control-sm">
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill"><i class="bi bi-upload"></i> Subir foto</button>
-        </div>
-    </form>
+<!-- 🖨️ Botón de impresión -->
+<div class="text-center mt-4">
+    <button type="button" class="btn btn-imprimir" onclick="window.print()">
+        <i class="bi bi-printer me-2"></i> Imprimir / Descargar PDF
+    </button>
 </div>
